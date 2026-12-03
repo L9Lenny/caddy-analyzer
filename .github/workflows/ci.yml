@@ -38,9 +38,6 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -57,14 +54,12 @@ jobs:
           COV=$(go tool cover -func=coverage.out | tail -1 | awk '{print $NF}' | sed 's/%//')
           echo "Total coverage: ${COV}%"
           awk -v c="$COV" 'BEGIN { if (c+0 < 80) { print "::error::Coverage " c "% is below 80% threshold"; exit 1 } }'
-      - name: Publish coverage to Codecov
+      - name: Publish coverage to Coveralls
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
-          use_oidc: true
-          files: coverage.out
-          disable_search: true
-          fail_ci_if_error: true
+          file: coverage.out
+          format: golang
 
   fmt:
     name: Go Fmt
