@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
+
+	"github.com/lenny-ts/caddy-analyzer/pkg/types"
 )
 
 // TestUserHomeDirResolvesNonEmpty asserts the cross-platform home lookup
@@ -54,4 +57,38 @@ func containsPath(paths []string, want string) bool {
 		}
 	}
 	return false
+}
+
+func TestGeoIPCacheExpiresAndEvictsOldest(t *testing.T) {
+	oldTTL, oldSize := GeoCacheTTL(), GeoCacheMaxSize()
+	t.Cleanup(func() {
+		SetGeoCacheTTL(oldTTL)
+		SetGeoCacheMaxSize(oldSize)
+	})
+	SetGeoCacheTTL(time.Hour)
+	SetGeoCacheMaxSize(2)
+	const first = "192.0.2.1"
+	const second = "192.0.2.2"
+	const third = "192.0.2.3"
+	info := types.GeoInfo{CountryCode: "IT"}
+	g := &GeoIP{cache: map[string]geoCacheEntry{
+		first:  {info: info, time: time.Now().Add(-30 * time.Minute)},
+		second: {info: info, time: time.Now()},
+	}}
+	if got, err := g.Lookup(first); err != nil || got != info {
+		t.Fatalf("cached lookup = %+v (%v), want %+v", got, err, info)
+	}
+	g.cachePut(third, info)
+	if _, ok := g.cache[first]; ok || len(g.cache) != 2 {
+		t.Fatalf("inserting into a full cache should evict the oldest entry: %+v", g.cache)
+	}
+	g.cache[second] = geoCacheEntry{info: info, time: time.Now().Add(-2 * time.Hour)}
+	if _, ok := g.cacheGet(second); ok {
+		t.Fatal("expired cache entry was returned")
+	}
+	g.cache[first] = geoCacheEntry{info: info, time: time.Now().Add(-2 * time.Hour)}
+	g.cachePut(second, info)
+	if _, ok := g.cache[third]; !ok || len(g.cache) != 2 {
+		t.Fatalf("expected expired entry to be evicted instead of a fresh one: %+v", g.cache)
+	}
 }

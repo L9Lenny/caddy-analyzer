@@ -16,6 +16,79 @@ import (
 // sampleCaddyLine is a minimal but valid Caddy v2 "handled request" JSON log.
 const sampleCaddyLine = `{"level":"info","ts":1700000000.0,"logger":"http.log.access.log0","msg":"handled request","request":{"remote_ip":"192.0.2.10","remote_port":"50000","proto":"HTTP/1.1","method":"GET","host":"example.com","uri":"/search?q=test","headers":{"User-Agent":["curl/8.0"]}},"bytes_read":0,"user_id":"","duration":0.012,"size":2048,"status":200,"resp_headers":{"Content-Type":["text/html"]}}`
 
+func TestDashboardTabsRenderStreamedData(t *testing.T) {
+	lines := make(chan string, 1)
+	m := NewModel(lines)
+	updated, _ := m.Update(tea.WindowSizeMsg{Width: 140, Height: 45})
+	m = updated.(Model)
+	lines <- sampleCaddyLine
+	msg := waitForLines(lines)()
+	updated, _ = m.Update(msg)
+	m = updated.(Model)
+	for _, level := range []string{"error", "warn", "info", "debug"} {
+		line := `{"level":"` + level + `","ts":1700000001,"logger":"tls","msg":"certificate check"}`
+		updated, _ = m.Update(LineMsg(line))
+		m = updated.(Model)
+	}
+	updated, _ = m.Update(TickMsg(time.Now()))
+	m = updated.(Model)
+	tests := []struct {
+		key  rune
+		want []string
+	}{
+		{'1', []string{"Total Requests:"}},
+		{'2', []string{"Live Log Stream", "/search", "200 OK"}},
+		{'3', []string{"No suspicious activities detected"}},
+		{'4', []string{"Top Remote IPs", "192.0.2.10"}},
+		{'5', []string{"Top Paths", "/search"}},
+		{'6', []string{"Top Domains", "example.com"}},
+		{'7', []string{"Top User Agents", "curl/8.0"}},
+		{'8', []string{"GeoIP enrichment disabled"}},
+		{'9', []string{"Operational Events", "4 events", "1 errors", "certificate check", "Recent Events"}},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.key), func(t *testing.T) {
+			tab, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{tt.key}})
+			for _, want := range tt.want {
+				if got := tab.View(); !strings.Contains(got, want) {
+					t.Errorf("tab output does not contain %q:\n%s", want, got)
+				}
+			}
+		})
+	}
+	close(lines)
+	_, quit := m.Update(waitForLines(lines)())
+	if quit == nil {
+		t.Fatal("expected dashboard to quit at EOF")
+	}
+	if _, ok := quit().(tea.QuitMsg); !ok {
+		t.Fatal("expected QuitMsg")
+	}
+}
+
+func TestDashboardResetClearsHistory(t *testing.T) {
+	m := NewModel(make(chan string))
+	updated, _ := m.Update(LineMsg(sampleCaddyLine))
+	m = updated.(Model)
+	updated, _ = m.Update(LineMsg(`{"level":"warn","ts":1700000001,"logger":"tls","msg":"warning"}`))
+	m = updated.(Model)
+	t.Run("manual", func(t *testing.T) {
+		reset, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'r'}})
+		model := reset.(Model)
+		if model.engine.Count() != 0 || model.opEngine.Stats().TotalEvents != 0 || len(model.recentLogs)+len(model.recentOps) != 0 {
+			t.Error("manual reset retained events")
+		}
+	})
+	t.Run("expired window", func(t *testing.T) {
+		m.windowStart = time.Now().Add(-6 * time.Minute)
+		reset, _ := m.Update(TickMsg(time.Now()))
+		model := reset.(Model)
+		if model.stats.TotalRequests != 0 || model.opEngine.Stats().TotalEvents != 0 || len(model.recentLogs)+len(model.recentOps) != 0 {
+			t.Error("expired window retained events")
+		}
+	})
+}
+
 func TestNewModelDefaults(t *testing.T) {
 	m := NewModel(make(chan string, 1))
 	if m.engine == nil {

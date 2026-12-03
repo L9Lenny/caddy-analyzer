@@ -5,6 +5,7 @@ on:
     branches: [ main, master, develop ]
   pull_request:
     branches: [ main, master, develop ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,6 +38,9 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -44,14 +48,23 @@ jobs:
           go-version: '1.25.13'
           cache: true
       - name: Run tests with coverage
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -coverpkg=./... -coverprofile=coverage.out ./...
       - name: Report coverage
         run: go tool cover -func=coverage.out | tail -1
       - name: Enforce coverage threshold
         run: |
+          set -o pipefail
           COV=$(go tool cover -func=coverage.out | tail -1 | awk '{print $NF}' | sed 's/%//')
           echo "Total coverage: ${COV}%"
-          awk -v c="$COV" 'BEGIN { if (c+0 < 55) { print "::error::Coverage " c "% is below 55% threshold"; exit 1 } }'
+          awk -v c="$COV" 'BEGIN { if (c+0 < 80) { print "::error::Coverage " c "% is below 80% threshold"; exit 1 } }'
+      - name: Publish coverage to Codecov
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage.out
+          disable_search: true
+          fail_ci_if_error: true
 
   fmt:
     name: Go Fmt

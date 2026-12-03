@@ -3,6 +3,7 @@ package output
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -113,6 +114,123 @@ func TestHTMLReportRendersGeographicHeatmap(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "Geographic Attack Heatmap") {
 		t.Fatal("expected HTML report to contain geographic heatmap")
+	}
+}
+
+func TestReportsShowGeoAndOperationalData(t *testing.T) {
+	engine := analysis.New(types.Filters{})
+	engine.Process(&types.LogEntry{
+		URI: "/status", RemoteIP: "192.0.2.8", Status: 503,
+		Timestamp: time.Unix(1700000000, 0),
+		Geo: types.GeoInfo{
+			CountryCode: "IT", CountryName: "Italy", City: "Rome",
+			Latitude: 41.9, Longitude: 12.5, ASN: 64500, ASNOrg: "Example Network",
+		},
+	})
+	engine.Finalize()
+	ops := analysis.NewOperationalEngine(types.Filters{})
+	ops.Process(&types.OperationalEntry{Level: "error", Logger: "tls", Msg: "certificate unavailable"})
+	tests := []struct {
+		format Format
+		want   []string
+	}{
+		{FormatTable, []string{"Filters:", "Italy", "Rome", "64500", "Operational Events", "certificate unavailable"}},
+		{FormatJSON, []string{`"top_countries":`, `"top_cities":`, `"top_asns":`, `"operational":`, "certificate unavailable"}},
+		{FormatCSV, []string{"top_countries:country", "top_cities:city", "top_asns:asn", "op_errors,1", "certificate unavailable"}},
+		{FormatHTML, []string{"Geographic Attack Heatmap", "Rome", "certificate unavailable"}},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.format), func(t *testing.T) {
+			var buf bytes.Buffer
+			report := NewReport(engine, tt.format, 5)
+			report.SetWriter(&buf)
+			report.SetFilters(types.Filters{Host: "example.test"})
+			report.SetOperationalStats(ops.Stats())
+			if err := report.Print(); err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(buf.String(), want) {
+					t.Errorf("output is missing %q", want)
+				}
+			}
+		})
+	}
+}
+
+func TestSecurityReportDefangsWithoutMutatingStats(t *testing.T) {
+	engine := analysis.New(types.Filters{})
+	const ip = "192.0.2.8"
+	engine.Stats().SuspiciousIPs[ip] = 2
+	engine.Stats().SuspiciousDetails[ip] = []string{"unusual request from " + ip}
+	for _, format := range []Format{FormatTable, FormatCSV, FormatJSON, FormatHTML} {
+		t.Run(string(format), func(t *testing.T) {
+			var buf bytes.Buffer
+			report := NewReport(engine, format, 5)
+			report.SetDetect(true)
+			report.SetDefang(true)
+			report.SetWriter(&buf)
+			if err := report.Print(); err != nil {
+				t.Fatal(err)
+			}
+			if got := buf.String(); strings.Contains(got, ip) || !strings.Contains(got, "192[.]0[.]2[.]8") {
+				t.Errorf("expected defanged offender in output")
+			}
+			if got := engine.Stats().SuspiciousIPs[ip]; got != 2 {
+				t.Errorf("offender count changed to %d", got)
+			}
+		})
+	}
+}
+
+type failingReportWriter struct{ err error }
+
+func (w failingReportWriter) Write([]byte) (int, error) { return 0, w.err }
+
+func TestReportPropagatesWriteErrors(t *testing.T) {
+	want := errors.New("write failed")
+	engine := analysis.New(types.Filters{})
+	engine.Finalize()
+	for _, format := range []Format{FormatTable, FormatCSV, FormatJSON, FormatHTML} {
+		t.Run(string(format), func(t *testing.T) {
+			report := NewReport(engine, format, 5)
+			report.SetWriter(failingReportWriter{want})
+			if err := report.Print(); !errors.Is(err, want) {
+				t.Fatalf("Print returned %v, want %v", err, want)
+			}
+		})
+	}
+}
+
+func TestTopFieldAnalysisUsesTheRequestedDimension(t *testing.T) {
+	engine := analysis.New(types.Filters{})
+	engine.Process(&types.LogEntry{
+		Method: "GET", URI: "/catalog", Host: "example.test", Status: 201,
+		RemoteIP: "192.0.2.8", RemoteAddr: "192.0.2.8:8080", UserAgent: "test browser",
+		Geo: types.GeoInfo{CountryCode: "IT", CountryName: "Italy", ASN: 64500},
+	})
+	engine.Finalize()
+	for _, tt := range []struct {
+		field types.TopField
+		want  string
+	}{
+		{types.TopPath, "/catalog"},
+		{types.TopMethod, "GET"},
+		{types.TopStatus, "201"},
+		{types.TopHost, "example.test"},
+		{types.TopRemoteAddr, "192.0.2.8:8080"},
+		{types.TopRemoteIP, "192.0.2.8"},
+		{types.TopUserAgent, "test browser"},
+		{types.TopCountry, "Italy"},
+		{types.TopASN, "64500"},
+	} {
+		t.Run(string(tt.field), func(t *testing.T) {
+			var buf bytes.Buffer
+			TopFieldAnalysis(engine, tt.field, 5, &buf)
+			if !strings.Contains(buf.String(), tt.want) {
+				t.Errorf("output for %s does not contain %q: %s", tt.field, tt.want, buf.String())
+			}
+		})
 	}
 }
 

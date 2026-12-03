@@ -26,6 +26,27 @@ func TestLoadBaselineRejectsWrongVersion(t *testing.T) {
 	}
 }
 
+func TestLoadBaselineRejectsIncompleteReports(t *testing.T) {
+	tests := []struct{ name, json, want string }{
+		{"malformed", `{"schema_version":`, "decode baseline"},
+		{"unknown field", `{"schema_version":1,"unexpected":true}`, "unknown field"},
+		{"multiple values", `{"schema_version":1} {}`, "multiple JSON values"},
+		{"trailing data", `{"schema_version":1} #`, "trailing data"},
+		{"missing statistics", `{"schema_version":1}`, "missing stats"},
+		{"missing metadata", `{"schema_version":1,"stats":{},"operational_stats":{}}`, "missing metadata"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "baseline.json")
+			if err := os.WriteFile(path, []byte(tt.json), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := loadBaseline(path); err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("loadBaseline returned %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
 func TestValidateBaselinePathRejectsSymlink(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target.json")
