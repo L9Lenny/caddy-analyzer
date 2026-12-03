@@ -1,9 +1,13 @@
 package enrich
 
 import (
+	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,5 +94,62 @@ func TestGeoIPCacheExpiresAndEvictsOldest(t *testing.T) {
 	g.cachePut(second, info)
 	if _, ok := g.cache[third]; !ok || len(g.cache) != 2 {
 		t.Fatalf("expected expired entry to be evicted instead of a fresh one: %+v", g.cache)
+	}
+}
+
+type geoTestTransport func(*http.Request) (*http.Response, error)
+
+func (f geoTestTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestGeoIPDownloadKeepsCountryWhenOptionalDatabaseFails(t *testing.T) {
+	for _, tt := range []struct {
+		name        string
+		unavailable string
+		wantASN     bool
+	}{
+		{"missing country", geoipCountryURL, false},
+		{"missing ASN", geoipASNURL, false},
+		{"missing city", geoipCityURL, true},
+		{"all available", "", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv("HOME", dir)
+			t.Setenv("XDG_CONFIG_HOME", dir)
+			t.Setenv("AppData", dir)
+			oldTransport := http.DefaultTransport
+			t.Cleanup(func() { http.DefaultTransport = oldTransport })
+			http.DefaultTransport = geoTestTransport(func(req *http.Request) (*http.Response, error) {
+				url := req.URL.String()
+				if url != geoipCountryURL && url != geoipASNURL && url != geoipCityURL {
+					return nil, fmt.Errorf("unexpected GeoIP URL %s", url)
+				}
+				status := http.StatusOK
+				if url == tt.unavailable {
+					status = http.StatusNotFound
+				}
+				return &http.Response{StatusCode: status, Status: http.StatusText(status), Body: io.NopCloser(strings.NewReader(url))}, nil
+			})
+			country, asn, err := autoDownloadGeoIP()
+			if tt.unavailable == geoipCountryURL {
+				if err == nil || country != "" || asn != "" {
+					t.Fatalf("download returned country=%q, ASN=%q, err=%v; want country failure", country, asn, err)
+				}
+				return
+			}
+			if err != nil || (asn != "") != tt.wantASN {
+				t.Fatalf("download returned country=%q, ASN=%q, err=%v", country, asn, err)
+			}
+			got, err := os.ReadFile(country)
+			if err != nil || string(got) != geoipCountryURL {
+				t.Fatalf("unexpected country database: %q (%v)", got, err)
+			}
+			if tt.wantASN {
+				got, err := os.ReadFile(asn)
+				if err != nil || string(got) != geoipASNURL {
+					t.Fatalf("unexpected ASN database: %q (%v)", got, err)
+				}
+			}
+		})
 	}
 }

@@ -641,6 +641,25 @@ func TestRunVerifiesReleaseBeforeReplacingBinary(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(payload))}, nil
 	})}
 	for _, tt := range []struct {
+		name, version, want string
+		wantError           bool
+	}{
+		{"already installed", "v0.11.0", "already running", false},
+		{"downgrade denied", "v0.12.0", "refusing downgrade", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			err := Run(context.Background(), &Options{CurrentVer: tt.version, HTTPClient: client, Stdout: &out})
+			if tt.wantError {
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Fatalf("update returned %v, want %q", err, tt.want)
+				}
+			} else if err != nil || !strings.Contains(out.String(), tt.want) {
+				t.Fatalf("update returned %v, output=%q, want %q", err, &out, tt.want)
+			}
+		})
+	}
+	for _, tt := range []struct {
 		name         string
 		signatureErr error
 		wantBinary   string

@@ -362,6 +362,34 @@ func TestAnalysisRejectsIncompatibleOptions(t *testing.T) {
 	}
 }
 
+func TestAnalysisReportsSourceAndDestinationErrors(t *testing.T) {
+	isolateCommandConfig(t)
+	log := writeReportFixture(t, "access.log", 200, 0.02, "/health")
+	missing := filepath.Join(t.TempDir(), "missing.log")
+	outputDir := filepath.Join(log, "report.json")
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"missing input", []string{missing}, "missing.log"},
+		{"missing interval input", []string{missing, "--interval", "1m"}, "missing.log"},
+		{"unwritable report path", []string{log, "--output", outputDir}, "create output directory"},
+		{"unwritable interval report", []string{log, "--interval", "1m", "--output", outputDir}, "create output directory"},
+		{"unwritable top report", []string{"top", log, "--output", outputDir}, "create output directory"},
+		{"unwritable diff report", []string{"diff", log, log, "--output", outputDir}, "create output directory"},
+		{"invalid remote report endpoint", []string{log, "--format", "loki", "--remote-url", "/relative/path"}, "URL"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := executeReportCommand(t, tt.args...)
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("error = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestSigmaCommandExportsRules(t *testing.T) {
 	isolateCommandConfig(t)
 	dest := filepath.Join(t.TempDir(), "sigma.yml")
