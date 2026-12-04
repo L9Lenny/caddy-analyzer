@@ -1,6 +1,6 @@
 <!-- fm: title=caddy-analyzer — Analisi dei log Caddy v2 e rilevamento minacce | description=caddy-analyzer analizza nativamente i log JSON di Caddy v2, rileva 26 categorie di attacchi e può bloccare le minacce tramite iptables. | breadcrumb=Panoramica -->
 <div class="hero">
-  <div class="hero-badge">v0.9.0 · Go 1.25 · Binario statico · MIT</div>
+  <div class="hero-badge">Go 1.25.13+ dai sorgenti · Binari statici · MIT</div>
   <h1>Log JSON di Caddy,<br>finalmente leggibili e protetti.</h1>
   <p>Caddy v2 scrive log JSON annidati (<code>request.uri</code>, <code>status</code>, <code>tls</code>, <code>headers</code>), non Common Log Format. <code>grep</code>, <code>goaccess</code> e <code>lnav</code> non li interpretano correttamente. <strong>caddy-analyzer</strong> li analizza nativamente, classifica il traffico e segnala gli attacchi con un motore a doppio passaggio e 26 categorie.</p>
   <div class="hero-actions">
@@ -41,7 +41,7 @@ Sospetti (rilevamento a 26 categorie)
 </div>
 
 <h2 id="cosa-risolve">Cosa risolve rispetto agli strumenti generici</h2>
-<p><strong>Novità della v0.9.0:</strong> <a href="reference/commands.html#doctor">diagnostica doctor</a>, <a href="subcommands-guard.html#progressive-bans">ban progressivi</a>, <a href="guide/configuration.html#auth-abuse">rilevamento degli abusi di autenticazione</a>, reload della whitelist e nove feed di threat intelligence. Consulta il <a href="changelog.html">changelog</a> per l'aggiornamento.</p>
+<p><strong>Novità della v0.11.0:</strong> <a href="guide/configuration.html#suppressions">eccezioni di rilevamento circoscritte</a> e <a href="reference/commands.html#tail"><code>tail --show-host</code></a> per distinguere i virtual host. Consulta il <a href="changelog.html">changelog</a> per i dettagli.</p>
 <div class="table-wrap"><table>
 <thead><tr><th></th><th>caddy-analyzer</th><th>goaccess / lnav / grep</th></tr></thead>
 <tbody>

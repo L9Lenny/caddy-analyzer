@@ -141,7 +141,7 @@ caddy-analyze export-sigma - | sigma check</code></pre>
 <p>Checks for and installs a verified release from GitHub. Installation is fail-closed: cosign must validate the signed release manifest and the archive checksum must match it. <code>--check</code> performs no installation, <code>--version</code> pins a tag, <code>--force</code> permits reinstall or downgrade, and <code>--install-dir</code> selects a directory. If verification fails, the current binary is left untouched.</p>
 <pre><code>caddy-analyze update --check
 sudo caddy-analyze update
-caddy-analyze update --version v0.9.0 --install-dir ~/.local/bin</code></pre>
+caddy-analyze update --version v0.11.0 --install-dir ~/.local/bin</code></pre>
 
 <h2 id="completion">completion and version</h2>
 <pre><code>caddy-analyze --version
@@ -201,8 +201,8 @@ sudo caddy-analyze guard access.log --never-block-file whitelist.txt</code></pre
 <tr><td><code>--against</code></td><td>none</td><td>Compares current analysis with a baseline JSON and applies the threshold.</td></tr>
 <tr><td><code>--threshold</code></td><td>20%</td><td>Regression percentage used by baseline comparison.</td></tr>
 <tr><td><code>--namespace, -n</code></td><td>none</td><td>Kubernetes namespace for <code>k8s://</code> sources.</td></tr>
-<tr><td><code>--follow, -F</code></td><td>false</td><td>Follows new logs and emits periodic reports; root mode.</td></tr>
-<tr><td><code>--interval, -i</code></td><td>none</td><td>Sets aggregation window length in follow mode.</td></tr>
+<tr><td><code>--follow, -F</code></td><td>false</td><td>Follows new logs; emits a report on the next entry after about five seconds.</td></tr>
+<tr><td><code>--interval, -i</code></td><td>none</td><td>Groups log entries into time buckets by their timestamps; cannot be combined with <code>--follow</code>.</td></tr>
 <tr><td><code>--watch, -w</code></td><td>false</td><td>Opens the live TUI dashboard and requires a terminal.</td></tr>
 <tr><td><code>--detect, -d</code></td><td>false</td><td>Enables threat detection in the root report.</td></tr>
 <tr><td><code>--remote-url</code></td><td>none</td><td>HTTP endpoint for Elasticsearch/OpenSearch bulk or Loki output; required for those formats.</td></tr>

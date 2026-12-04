@@ -7,7 +7,7 @@
 <p>Mostra periodo, RPS, barre 2xx/3xx/4xx/5xx, byte, P50/P95/P99, umano/bot, percorsi/IP/UA/metodi/host principali, paesi/ASN (con GeoIP) e conteggi operativi.</p>
 
 <h2 id="entry-filters">Filtri per voce → modalità elenco</h2>
-<p>Quando è attivo un filtro a livello di voce e il formato è <code>table</code> senza <code>-o</code>, lo strumento passa a un <em>elenco</em> colorato (non aggregato). Forza il report con <code>-f json/csv/html</code> o <code>-o</code>.</p>
+<p>Nell'analisi singola, i filtri per voce attivano un elenco colorato se il formato è <code>table</code> su stdout e <code>--detect</code> è disattivato. Per mantenere un report aggregato, scegli JSON, CSV o HTML, imposta <code>--output</code> o abilita il rilevamento.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Filtro</th><th>Esempio</th></tr></thead>
 <tbody>
@@ -76,7 +76,7 @@ caddy-analyze --interval 10s /var/log/caddy/access.log  # report every 10s
 caddy-analyze --watch /var/log/caddy/access.log         # TUI a 9 schede (vedi TUI e report)
 caddy-analyze tail docker://caddy --detect              # rilevamento in tempo reale
 caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
-<p>Usa <code>--show-host</code> per distinguere i virtual host. Le <a href="configuration.html#suppressions">eccezioni di rilevamento</a> escludono falsi positivi noti senza disattivare il resto del rilevamento.</p>
+<p><code>--follow</code> emette un report all'arrivo di una nuova voce dopo circa cinque secondi; durante l'inattività non emette report. <code>--interval</code> raggruppa le voci in base all'orario registrato nel log. Usa <code>--show-host</code> per distinguere i virtual host e le <a href="configuration.html#suppressions">eccezioni di rilevamento</a> per escludere falsi positivi noti.</p>
 
 <h2 id="detect">Rilevamento</h2>
 <pre><code>caddy-analyze --detect testdata/sample.log -f table

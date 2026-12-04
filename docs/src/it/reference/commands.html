@@ -139,7 +139,7 @@ caddy-analyze export-sigma - | sigma check</code></pre>
 <p>Controlla e installa una release verificata da GitHub. L'installazione è fail-closed: cosign deve validare il manifest firmato e l'hash dell'archivio deve corrispondere. <code>--check</code> non installa, <code>--version</code> fissa un tag, <code>--force</code> consente reinstallazione o downgrade e <code>--install-dir</code> sceglie la directory. Se la verifica fallisce il binario corrente resta intatto.</p>
 <pre><code>caddy-analyze update --check
 sudo caddy-analyze update
-caddy-analyze update --version v0.9.0 --install-dir ~/.local/bin</code></pre>
+caddy-analyze update --version v0.11.0 --install-dir ~/.local/bin</code></pre>
 
 <h2 id="completion">completion e versione</h2>
 <pre><code>caddy-analyze --version
@@ -199,8 +199,8 @@ sudo caddy-analyze guard access.log --never-block-file whitelist.txt</code></pre
 <tr><td><code>--against</code></td><td>nessuno</td><td>Confronta l'analisi corrente con un baseline JSON e restituisce errore se supera la soglia.</td></tr>
 <tr><td><code>--threshold</code></td><td>20%</td><td>Soglia percentuale usata dal confronto con baseline.</td></tr>
 <tr><td><code>--namespace, -n</code></td><td>nessuno</td><td>Namespace Kubernetes per sorgenti <code>k8s://</code>.</td></tr>
-<tr><td><code>--follow, -F</code></td><td>false</td><td>Segue i nuovi log e produce report periodici; modalità root.</td></tr>
-<tr><td><code>--interval, -i</code></td><td>nessuno</td><td>Imposta la durata delle finestre aggregate in modalità follow.</td></tr>
+<tr><td><code>--follow, -F</code></td><td>false</td><td>Segue i nuovi log ed emette un report all'arrivo di una nuova voce dopo circa cinque secondi.</td></tr>
+<tr><td><code>--interval, -i</code></td><td>nessuno</td><td>Raggruppa le voci in finestre in base all'orario registrato nel log; non si combina con <code>--follow</code>.</td></tr>
 <tr><td><code>--watch, -w</code></td><td>false</td><td>Apre la dashboard TUI live; richiede un terminale.</td></tr>
 <tr><td><code>--detect, -d</code></td><td>false</td><td>Attiva la detection delle minacce nel report root.</td></tr>
 <tr><td><code>--remote-url</code></td><td>nessuno</td><td>Endpoint HTTP per output Elasticsearch/OpenSearch bulk o Loki; obbligatorio per quei formati.</td></tr>
