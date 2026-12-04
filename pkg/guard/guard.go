@@ -199,6 +199,7 @@ const DefaultEvalInterval = time.Second
 
 type Config struct {
 	AuthAbuse           *analysis.AuthAbuseDetector
+	Suppressions        *analysis.Suppressions
 	Limit               int
 	AuthLimit           int
 	NotFoundLimit       int
@@ -527,6 +528,7 @@ func New(cfg Config) *Guard {
 	if cfg.MaxBanDuration == 0 {
 		cfg.MaxBanDuration = DefaultMaxBanDuration
 	}
+	cfg.AuthAbuse.SetSuppressions(cfg.Suppressions)
 	sf := newStateFile(cfg.StatePath)
 	blocker := cfg.Blocker
 	if cfg.FirewallBackend != nil {
@@ -563,6 +565,7 @@ func New(cfg Config) *Guard {
 	if cfg.UARotationThreshold > 0 {
 		g.detector.SetUARotationThreshold(cfg.UARotationThreshold)
 	}
+	g.detector.SetSuppressions(cfg.Suppressions, nil)
 	g.baseAllowlist = g.allowlist
 	if cfg.NeverBlockFile != "" {
 		if err := g.reloadAllowlist(); err != nil && !errors.Is(err, os.ErrNotExist) && cfg.OnError != nil {
@@ -954,7 +957,14 @@ func (g *Guard) Evaluate(line string) {
 			g.cfg.OnAudit(string(det.Type), det.IP, det.Desc, "")
 		}
 	}
-	g.sliding.add(le.RemoteIP, time.Now(), le.Status == 401 || le.Status == 403, le.Status == 404, le.Path())
+	authFail := le.Status == 401 || le.Status == 403
+	path := le.Path()
+	if authFail && g.cfg.CredStuffingLimit > 0 {
+		if _, suppressed := g.cfg.Suppressions.Match(le, analysis.DetCredentialStuffing, ""); suppressed {
+			path = ""
+		}
+	}
+	g.sliding.add(le.RemoteIP, time.Now(), authFail, le.Status == 404, path)
 	if g.cfg.DetectionConfidence > 0 {
 		for _, det := range g.detector.DetectAll(le) {
 			if det.Confidence >= g.cfg.DetectionConfidence {
@@ -1112,6 +1122,7 @@ func (g *Guard) resetWindow(now time.Time, elapsed time.Duration) {
 
 	g.mu.Lock()
 	g.detector = analysis.NewDetectorWithPatterns(g.cfg.CustomPatterns)
+	g.detector.SetSuppressions(g.cfg.Suppressions, nil)
 	if g.cfg.UARotationThreshold > 0 {
 		g.detector.SetUARotationThreshold(g.cfg.UARotationThreshold)
 	}

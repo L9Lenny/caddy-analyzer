@@ -264,7 +264,10 @@ func (r *Report) Print() error {
 	case FormatHTML:
 		return r.printHTML()
 	default:
-		return r.printTable()
+		if err := r.printTable(); err != nil {
+			return err
+		}
+		return r.printSuppressionAuditTable()
 	}
 }
 
@@ -782,6 +785,10 @@ func printTopNWithBar(w io.Writer, items []types.CountItem, total int64, useColo
 
 func (r *Report) printJSON() error {
 	data := r.reportData()
+	if count, records := r.suppressionAudit(); count > 0 {
+		data["suppressed_count"] = count
+		data["suppressed_detections"] = records
+	}
 	enc := json.NewEncoder(r.writer)
 	enc.SetIndent("", "  ")
 	return enc.Encode(data)
@@ -928,6 +935,13 @@ func (r *Report) printCSV() error {
 					writePair(item.Key+":detail", d)
 				}
 			}
+		}
+	}
+	if count, records := r.suppressionAudit(); count > 0 {
+		writeSection([]string{"suppressed_count", fmt.Sprint(count)})
+		write([]string{"category", "rule_id", "ip", "path", "reason"})
+		for _, record := range records {
+			write([]string{record.Category, record.Rule, record.IP, record.Path, record.Reason})
 		}
 	}
 

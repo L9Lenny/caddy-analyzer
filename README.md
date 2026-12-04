@@ -246,6 +246,30 @@ caddy-analyze --detect --explain access.log
 
 `--explain` is available in one-shot analysis and writes to stderr, leaving the report unchanged. Request bodies aren't available in Caddy access logs. Authorization and cookie headers are redacted, but URLs and other headers may still contain sensitive data; review the output before sharing.
 
+### Detection exceptions
+
+Use the `suppress` array in `caddy-analyzer.json` or `~/.config/caddy-analyzer/config.json`, or pass a standalone YAML/JSON file to `--suppression-file`. Standalone rules are appended to inline rules; the first matching exception supplies the audit reason.
+
+```yaml
+suppress:
+  - category: scanner
+    host: api.example.com
+    path: /internal/search/*
+    ip: 192.0.2.0/24
+    reason: approved internal automation
+```
+
+```bash
+caddy-analyze suppress validate suppression.yaml
+caddy-analyze --suppression-file suppression.yaml suppress list
+head -n 1 access.log | caddy-analyze --suppression-file suppression.yaml suppress test -
+caddy-analyze --suppression-file suppression.yaml --detect --show-suppressed access.log
+```
+
+Use `rule` for a specific signature ID printed by `rules test` or `--detect --explain`, or `category` for a detection type. Request filters are combined with AND: `host` matches the hostname without its port, `path` is a case-sensitive glob over the raw path without its query string (`*` matches within a single segment), `ip` is an address or CIDR, and `method`, `user_agent` and `status` match exact values. A rule with no request filters requires `global: true`. Invalid selectors or filter names prevent the configuration from loading.
+
+Suppressed detections do not count as actionable or trigger detection-based Guard bans or notifications. Independent Guard protections (request and status thresholds, IP feeds and country rules) still apply. Matching authentication requests are excluded from the relevant behavioral scenario's evidence. `--show-suppressed` adds a separate count and up to 50 samples to local reports; the samples omit raw match evidence, headers and query strings and are never exported to remote backends.
+
 ## Real-Time Threat Detection (`tail --detect`)
 
 The `tail` subcommand accepts `--detect` (`-d`) to run the full detection engine on every streamed entry, inline:

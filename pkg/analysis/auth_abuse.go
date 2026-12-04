@@ -122,10 +122,21 @@ func (w *authWindow) adjust(e authFailure, delta int) {
 // AuthAbuseDetector retains bounded failure evidence, independently of report
 // and Guard reset cadence. Like Detector, it is used by a single ingest loop.
 type AuthAbuseDetector struct {
-	cfg     AuthAbuseConfig
-	windows [3]*authWindow
-	now     time.Time
-	seq     uint64
+	cfg          AuthAbuseConfig
+	windows      [3]*authWindow
+	now          time.Time
+	seq          uint64
+	suppressions *Suppressions
+}
+
+var authCategories = [...]DetectionType{DetBruteForce, DetCredentialStuffing, DetPasswordSpray}
+
+// SetSuppressions excludes matching requests from each affected scenario's
+// evidence, including evidence used later by Current.
+func (d *AuthAbuseDetector) SetSuppressions(rules *Suppressions) {
+	if d != nil {
+		d.suppressions = rules
+	}
 }
 
 // NewSession creates independent evidence storage with the validated settings.
@@ -245,6 +256,11 @@ func (d *AuthAbuseDetector) Observe(e *types.LogEntry) []Detection {
 		if window == nil || !e.Timestamp.After(d.now.Add(-window.duration)) {
 			continue
 		}
+		if _, suppressed := d.suppressions.Match(e, authCategories[i], ""); suppressed {
+			// A suppressed observation must not later become blocking
+			// evidence or contribute to a campaign from other clients.
+			continue
+		}
 		event := authFailure{at: e.Timestamp, seq: d.seq, key: key, status: e.Status, ua: e.UserAgent}
 		if len(window.events) >= DefaultIPCap {
 			// A full budget gives up its oldest failure so a new attacker is
@@ -336,12 +352,9 @@ func (d *AuthAbuseDetector) detection(i int, key authKey) *Detection {
 	if counts == nil || counts.count < rule.Failures || (i == 1 && len(counts.uas) < rule.UniqueUAs) || (i == 2 && len(counts.ips) < rule.UniqueIPs) {
 		return nil
 	}
-	dt, ip, technique := DetBruteForce, key.ip, "T1110.001"
-	if i == 1 {
-		dt, technique = DetCredentialStuffing, "T1110.004"
-	}
+	dt, ip := authCategories[i], key.ip
 	if i == 2 {
-		dt, ip, technique = DetPasswordSpray, "", "T1110.003"
+		ip = ""
 	}
 	codes := make([]int, 0, len(counts.statuses))
 	for code := range counts.statuses {
@@ -349,5 +362,5 @@ func (d *AuthAbuseDetector) detection(i int, key authKey) *Detection {
 	}
 	slices.Sort(codes)
 	desc := fmt.Sprintf("Suspected %s: %d failures on %s%s in %s; %d IPs, %d User-Agents; status codes %v", dt, counts.count, key.host, key.path, window.duration, len(counts.ips), len(counts.uas), codes)
-	return &Detection{Type: dt, IP: ip, URI: key.path, Desc: desc, Confidence: 7, Techniques: []string{technique}}
+	return &Detection{Type: dt, IP: ip, URI: key.path, Desc: desc, Confidence: 7, Techniques: slices.Clone(detectionTechniques[dt])}
 }
