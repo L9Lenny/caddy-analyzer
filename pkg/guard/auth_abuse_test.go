@@ -113,3 +113,44 @@ func TestGuardAuthAbuseCanonicalIP(t *testing.T) {
 		t.Fatal("blocked IP added fresh evidence")
 	}
 }
+
+func TestGuardSuppressesDetectionWithoutAllowlistingTheSource(t *testing.T) {
+	custom := []analysis.DetectionPattern{
+		{Type: "preview", Pattern: "preview", Description: "preview match", Confidence: 9, Source: "uri"},
+	}
+	policy, err := analysis.CompileSuppressions([]analysis.SuppressionRule{
+		{Category: "preview", Path: "/internal/*", IP: "192.0.2.0/24"},
+		{Category: "brute_force", IP: "192.0.2.0/24"},
+		{Category: "credential_stuffing", IP: "192.0.2.0/24"},
+	}, custom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth, err := analysis.NewAuthAbuseDetector(analysis.AuthAbuseConfig{Enabled: true, Block: true,
+		BruteForce: analysis.AuthThreshold{Failures: 2, Window: "1m"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var audits []string
+	g := New(Config{
+		Window: time.Minute, DetectionConfidence: 8, AuthAbuse: auth, CredStuffingLimit: 2,
+		CustomPatterns: custom, Suppressions: policy, Blocker: newFakeBlocker(),
+		OnAudit: func(action, ip, reason, duration string) { audits = append(audits, action) },
+	})
+	for _, ip := range []string{"192.0.2.1", "192.0.2.2"} {
+		for range 2 {
+			g.Evaluate(caddyLine(ip, "/login", "POST", 401))
+		}
+		g.Evaluate(caddyLine(ip, "/internal/preview", "GET", 200))
+	}
+	if blocked := g.Tick(t.Context()); len(blocked) != 0 || len(audits) != 0 {
+		t.Fatalf("suppressed requests caused blocks or alerts: %v, %v", blocked, audits)
+	}
+	g.Evaluate(caddyLine("192.0.2.1", "/internal/preview", "GET", 200))
+	g.Evaluate(caddyLine("192.0.2.2", "/public/preview", "GET", 200))
+	g.Evaluate(caddyLine("203.0.113.1", "/internal/preview", "GET", 200))
+	g.Tick(t.Context())
+	if g.IsBlocked("192.0.2.1") || !g.IsBlocked("192.0.2.2") || !g.IsBlocked("203.0.113.1") {
+		t.Fatal("Guard did not preserve the path and CIDR scope after its window reset")
+	}
+}

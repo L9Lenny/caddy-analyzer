@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -12,6 +13,7 @@ import (
 
 type Config struct {
 	BehavioralDetection *BehavioralDetectionConfig `json:"behavioral_detection,omitempty"`
+	Suppress            []analysis.SuppressionRule `json:"suppress,omitempty"`
 	Source              string                     `json:"source,omitempty"`
 	Namespace           string                     `json:"namespace,omitempty"`
 	// Blocklist configuration. When present, the guard and blocklist
@@ -83,12 +85,12 @@ func Load() (*Config, string, error) {
 	}
 
 	for _, p := range paths {
-		cfg, err := loadFile(p)
+		cfg, err := LoadFile(p)
 		if err == nil {
 			return cfg, p, nil
 		}
 		if !os.IsNotExist(err) {
-			fmt.Fprintf(os.Stderr, "warning: config %s: %v\n", p, err)
+			return nil, p, fmt.Errorf("config %s: %w", p, err)
 		}
 	}
 
@@ -115,7 +117,8 @@ func CreateDefault(path string) error {
 	return nil
 }
 
-func loadFile(path string) (*Config, error) {
+// LoadFile reads a specific application configuration file.
+func LoadFile(path string) (*Config, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -123,8 +126,12 @@ func loadFile(path string) (*Config, error) {
 	defer func() { _ = f.Close() }()
 
 	var cfg Config
-	if err := json.NewDecoder(f).Decode(&cfg); err != nil {
+	decoder := json.NewDecoder(f)
+	if err := decoder.Decode(&cfg); err != nil {
 		return nil, fmt.Errorf("parse error: %w", err)
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return nil, fmt.Errorf("unexpected trailing data")
 	}
 	return &cfg, nil
 }

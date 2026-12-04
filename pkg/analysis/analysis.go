@@ -105,6 +105,19 @@ func (e *Engine) SetDetector(d *Detector) {
 	e.detector = d
 }
 
+// EnableSuppressionAudit records the total and the first 50 suppressed
+// detections separately from actionable stats.
+func (e *Engine) EnableSuppressionAudit() {
+	e.detector.SetSuppressions(e.detector.suppressions, func(entry *types.LogEntry, det Detection, id string, rule SuppressionRule) {
+		e.stats.SuppressedCount++
+		if len(e.stats.SuppressedDetections) < 50 {
+			e.stats.SuppressedDetections = append(e.stats.SuppressedDetections, types.SuppressedDetection{
+				Category: string(det.Type), Rule: id, IP: det.IP, Path: entry.Path(), Reason: rule.Reason,
+			})
+		}
+	})
+}
+
 func (e *Engine) Process(entry *types.LogEntry) {
 	if !e.match(entry) {
 		return

@@ -90,7 +90,11 @@ func NewModelWithGeoIP(linesCh chan string, g *enrich.GeoIP) Model {
 }
 
 func NewModelWithGeoIPAndPatterns(linesCh chan string, g *enrich.GeoIP, custom []analysis.DetectionPattern, auth ...*analysis.AuthAbuseDetector) Model {
-	det := analysis.NewDetectorWithPatterns(custom, auth...)
+	return NewModelWithDetector(linesCh, g, analysis.NewDetectorWithPatterns(custom, auth...))
+}
+
+// NewModelWithDetector builds a dashboard using the caller's detection policy.
+func NewModelWithDetector(linesCh chan string, g *enrich.GeoIP, det *analysis.Detector) Model {
 	eng := analysis.New(types.Filters{})
 	eng.SetDetector(det)
 	opEng := analysis.NewOperationalEngine(types.Filters{})
