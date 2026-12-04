@@ -75,7 +75,9 @@ helm template caddy-analyzer deploy/helm/caddy-analyzer</code></pre>
 <pre><code>caddy-analyze --follow /var/log/caddy/access.log        # stream
 caddy-analyze --interval 10s /var/log/caddy/access.log  # report every 10s
 caddy-analyze --watch /var/log/caddy/access.log         # 9-tab TUI (see TUI & Reports)
-caddy-analyze tail docker://caddy --detect              # tail with inline detect</code></pre>
+caddy-analyze tail docker://caddy --detect              # tail with inline detect
+caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+<p>Use <code>--show-host</code> to distinguish virtual hosts. Use <a href="configuration.html#suppressions">detection exceptions</a> to exclude known false positives without disabling the rest of detection.</p>
 
 <h2 id="detect">Detection</h2>
 <pre><code>caddy-analyze --detect testdata/sample.log -f table

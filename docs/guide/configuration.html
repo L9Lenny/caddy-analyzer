@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../guide/configuration.html">Guide</a><span class="sep">/</span><span>Configuration</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · updated <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · updated <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Configuration</h1>
 <p>How the tool itself is configured. For how to <em>connect</em> to each log source, see <a href="../sources.html">Log Sources</a>.</p>
 
@@ -88,7 +88,7 @@
 <tr><td><code>~/.config/caddy-analyzer/config.json</code></td><td>Global (XDG)</td></tr>
 </tbody>
 </table></div>
-<p><code>~/.config</code> follows <code>XDG_CONFIG_HOME</code> if set, else <code>os.UserConfigDir()</code>. Dirs are created <code>0750</code>, files <code>0600</code>.</p>
+<p>Global configuration uses <code>$XDG_CONFIG_HOME/caddy-analyzer/config.json</code> when set, otherwise <code>~/.config/caddy-analyzer/config.json</code>. Dirs are created <code>0750</code>, files <code>0600</code>. A malformed local file stops normal startup rather than falling back to the global file.</p>
 
 <h2 id="schema">Schema</h2>
 <pre><code>{
@@ -105,6 +105,17 @@
     "iptables_timeout": "10s"
   }
 }</code></pre>
+
+<h2 id="suppressions">Detection exceptions</h2>
+<p>Add a <code>suppress</code> array to the active JSON config, or append rules from a standalone YAML or JSON file with <code>--suppression-file</code>. The first matching exception supplies the audit reason.</p>
+<pre><code>suppress:
+  - category: scanner
+    host: api.example.com
+    path: /internal/search/*
+    ip: 192.0.2.0/24
+    reason: approved internal automation</code></pre>
+<p>Select a <code>category</code> or a <code>rule</code> ID from <code>rules test</code> or <code>--detect --explain</code>. All configured filters must match: <code>host</code> is exact and ignores the port; <code>path</code> is a case-sensitive glob over the raw path without its query (<code>*</code> does not cross a slash); <code>ip</code> accepts an address or CIDR; <code>method</code>, <code>user_agent</code> and <code>status</code> match exact values. Use <code>global: true</code> to omit request filters. Unknown rule IDs and invalid filters stop startup.</p>
+<p>See <a href="../reference/commands.html#suppress">suppression commands</a> for validation, testing and local audit output.</p>
 
 <h2 id="manage">Manage it</h2>
 <pre><code>caddy-analyze config                    # show active file + source
@@ -190,7 +201,7 @@ caddy-analyze --geo-cache-ttl 48h --geo-cache-size 100000 /var/log/caddy/access.
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#config-file" class="toc-link">Config file — where it lives</a><a href="#schema" class="toc-link">Schema</a><a href="#manage" class="toc-link">Manage it</a><a href="#self-ip" class="toc-link">Guard server-IP protection</a><a href="#tuning" class="toc-link">Tuning — precedence</a><a href="#auth-abuse" class="toc-link">Behavioral authentication abuse (opt-in)</a><a href="#env" class="toc-link">Environment &amp;amp; XDG</a><a href="#caches" class="toc-link">Caches &amp;amp; state (not config)</a><a href="#precedence" class="toc-link">Resolution order (no source arg)</a></nav>
+  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#config-file" class="toc-link">Config file — where it lives</a><a href="#schema" class="toc-link">Schema</a><a href="#suppressions" class="toc-link">Detection exceptions</a><a href="#manage" class="toc-link">Manage it</a><a href="#self-ip" class="toc-link">Guard server-IP protection</a><a href="#tuning" class="toc-link">Tuning — precedence</a><a href="#auth-abuse" class="toc-link">Behavioral authentication abuse (opt-in)</a><a href="#env" class="toc-link">Environment &amp;amp; XDG</a><a href="#caches" class="toc-link">Caches &amp;amp; state (not config)</a><a href="#precedence" class="toc-link">Resolution order (no source arg)</a></nav>
 </div>
 <script src="../docs.min.js?v=36"></script>
 </body>

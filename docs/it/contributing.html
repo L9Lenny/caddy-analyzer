@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../it/index.html">Panoramica</a><span class="sep">/</span><span>Contribuire</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · aggiornata <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · aggiornata <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Contribuire</h1>
 <p>Leggi prima <a href="architecture.html">Architettura</a>: mostra dove si trovano parser, guard, enrich e blocklist nel flusso dei dati. Per le firme dei pacchetti, consulta <a href="reference/api.html">API / Pacchetti</a>.</p>
 
@@ -104,7 +104,7 @@ gosec -exclude G204,G302,G304,G401,G501,G505 ./...
 # gitleaks (secrets)
 gitleaks detect --source .</code></pre>
 
-<h3>Testa solo il modulo modificato</h3>
+<h3 id="testa-solo-il-modulo-modificato">Testa solo il modulo modificato</h3>
 <p>Riscontro piu rapido: esegui il pacchetto, non l'intera suite:</p>
 <pre><code>go test -race ./pkg/analysis -run TestDetector -count=1
 go test -race ./pkg/guard -run TestGuard -count=1
@@ -148,7 +148,7 @@ Update blocklist cache TTL handling</code></pre>
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#setup" class="toc-link">Configurazione</a><a href="#test-lint" class="toc-link">Test e lint — comandi esatti (come in CI)</a><a href="#where" class="toc-link">Dove aggiungere elementi</a><a href="#commit" class="toc-link">Convenzione dei commit</a><a href="#pr" class="toc-link">Checklist PR</a><a href="#testa-solo-il-modulo-modificato" class="toc-link h3">Testa solo il modulo modificato</a></nav>
+  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#setup" class="toc-link">Configurazione</a><a href="#test-lint" class="toc-link">Test e lint — comandi esatti (come in CI)</a><a href="#testa-solo-il-modulo-modificato" class="toc-link h3">Testa solo il modulo modificato</a><a href="#where" class="toc-link">Dove aggiungere elementi</a><a href="#commit" class="toc-link">Convenzione dei commit</a><a href="#pr" class="toc-link">Checklist PR</a></nav>
 </div>
 <script src="../docs.min.js?v=36"></script>
 </body>

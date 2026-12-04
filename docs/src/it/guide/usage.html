@@ -74,7 +74,9 @@ helm template caddy-analyzer deploy/helm/caddy-analyzer</code></pre>
 <pre><code>caddy-analyze --follow /var/log/caddy/access.log        # stream
 caddy-analyze --interval 10s /var/log/caddy/access.log  # report every 10s
 caddy-analyze --watch /var/log/caddy/access.log         # TUI a 9 schede (vedi TUI e report)
-caddy-analyze tail docker://caddy --detect              # tail with inline detect</code></pre>
+caddy-analyze tail docker://caddy --detect              # rilevamento in tempo reale
+caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+<p>Usa <code>--show-host</code> per distinguere i virtual host. Le <a href="configuration.html#suppressions">eccezioni di rilevamento</a> escludono falsi positivi noti senza disattivare il resto del rilevamento.</p>
 
 <h2 id="detect">Rilevamento</h2>
 <pre><code>caddy-analyze --detect testdata/sample.log -f table

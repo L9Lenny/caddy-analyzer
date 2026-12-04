@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../it/guide/configuration.html">Guida</a><span class="sep">/</span><span>Configurazione</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · aggiornata <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · aggiornata <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Configurazione</h1>
 <p>Come viene configurato lo strumento stesso. Per sapere come <em>connetterti</em> a ogni sorgente di log, consulta <a href="../sources.html">Sorgenti log</a>.</p>
 
@@ -88,7 +88,7 @@
 <tr><td><code>~/.config/caddy-analyzer/config.json</code></td><td>Globale (XDG)</td></tr>
 </tbody>
 </table></div>
-<p><code>~/.config</code> segue <code>XDG_CONFIG_HOME</code> se impostato, altrimenti <code>os.UserConfigDir()</code>. Le directory vengono create con <code>0750</code>, i file con <code>0600</code>.</p>
+<p>La configurazione globale usa <code>$XDG_CONFIG_HOME/caddy-analyzer/config.json</code> se impostato, altrimenti <code>~/.config/caddy-analyzer/config.json</code>. Le directory vengono create con <code>0750</code>, i file con <code>0600</code>. Un file locale non valido interrompe l'avvio normale.</p>
 
 <h2 id="schema">Schema</h2>
 <pre><code>{
@@ -105,6 +105,17 @@
     "iptables_timeout": "10s"
   }
 }</code></pre>
+
+<h2 id="suppressions">Eccezioni di rilevamento</h2>
+<p>Aggiungi un array <code>suppress</code> alla configurazione JSON attiva o aggiungi regole da un file YAML/JSON separato con <code>--suppression-file</code>. Il motivo mostrato nell'audit viene dalla prima eccezione applicabile.</p>
+<pre><code>suppress:
+  - category: scanner
+    host: api.example.com
+    path: /internal/search/*
+    ip: 192.0.2.0/24
+    reason: automazione interna autorizzata</code></pre>
+<p>Seleziona una <code>category</code> o un ID <code>rule</code> restituito da <code>rules test</code> o <code>--detect --explain</code>. Tutti i filtri indicati devono corrispondere: <code>host</code> è esatto e ignora la porta; <code>path</code> è un glob sensibile alle maiuscole sul percorso grezzo, senza query (<code>*</code> non attraversa <code>/</code>); <code>ip</code> accetta un indirizzo o CIDR; <code>method</code>, <code>user_agent</code> e <code>status</code> richiedono valori esatti. Per omettere i filtri devi impostare <code>global: true</code>.</p>
+<p>Vedi i <a href="../reference/commands.html#suppress">comandi per le eccezioni</a> per validazione, prove e audit locale.</p>
 
 <h2 id="manage">Gestiscilo</h2>
 <pre><code>caddy-analyze config                    # show active file + source
@@ -190,7 +201,7 @@ caddy-analyze --geo-cache-ttl 48h --geo-cache-size 100000 /var/log/caddy/access.
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#config-file" class="toc-link">File di configurazione — dove si trova</a><a href="#schema" class="toc-link">Schema</a><a href="#manage" class="toc-link">Gestiscilo</a><a href="#self-ip" class="toc-link">Protezione degli IP del server in guard</a><a href="#tuning" class="toc-link">Ottimizzazione — precedenza</a><a href="#auth-abuse" class="toc-link">Abusi di autenticazione comportamentali (opt-in)</a><a href="#env" class="toc-link">Ambiente e XDG</a><a href="#caches" class="toc-link">Cache e stato (non configurazione)</a><a href="#precedence" class="toc-link">Ordine di risoluzione (nessun argomento sorgente)</a></nav>
+  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#config-file" class="toc-link">File di configurazione — dove si trova</a><a href="#schema" class="toc-link">Schema</a><a href="#suppressions" class="toc-link">Eccezioni di rilevamento</a><a href="#manage" class="toc-link">Gestiscilo</a><a href="#self-ip" class="toc-link">Protezione degli IP del server in guard</a><a href="#tuning" class="toc-link">Ottimizzazione — precedenza</a><a href="#auth-abuse" class="toc-link">Abusi di autenticazione comportamentali (opt-in)</a><a href="#env" class="toc-link">Ambiente e XDG</a><a href="#caches" class="toc-link">Cache e stato (non configurazione)</a><a href="#precedence" class="toc-link">Ordine di risoluzione (nessun argomento sorgente)</a></nav>
 </div>
 <script src="../../docs.min.js?v=36"></script>
 </body>

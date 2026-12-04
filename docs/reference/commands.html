@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../reference/cli.html">Reference</a><span class="sep">/</span><span>All commands</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · updated <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · updated <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>All commands</h1>
 <p>This page explains what every command does, what it reads or changes, and which mode to choose. Use <code>caddy-analyze &lt;command&gt; --help</code> for the exact flags installed in your binary. The complete flag section separates persistent flags, root-only modes and command-specific options.</p>
 
@@ -114,12 +114,22 @@ caddy-analyze --from 2h --5xx --slow 500ms access.log
 caddy-analyze --format loki --remote-url https://logs.example/api/prom/push access.log</code></pre>
 
 <h2 id="tail">tail</h2>
-<pre><code>caddy-analyze tail [source...] [--detect]</code></pre>
+<pre><code>caddy-analyze tail [source...] [--detect] [--show-host]</code></pre>
+<p><code>--show-host</code> displays the logged HTTP Host header, including the port if present, next to the path. It is off by default and has no effect on operational log entries.</p>
 <p>Streams entries as they arrive and colorizes status, method, path, latency and client IP. It is the interactive choice for troubleshooting a live service. <code>--detect</code> highlights matching requests inline; it does not modify the firewall. Filters still apply, so a filtered-out entry is not printed.</p>
 <p><code>tail</code> and filtered listings show <code>YYYY-MM-DD HH:MM:SS</code> for both HTTP requests and operational events, so historical entries remain distinguishable across days.</p>
 <pre><code>2026-10-08 21:19:24  404 WARN  GET /.env.production  (5.56 KB, 2.19ms) - 203.0.113.10</code></pre>
 <pre><code>caddy-analyze tail docker://caddy --detect --5xx
 caddy-analyze tail --grep '/admin|wp-login' /var/log/caddy/access.log</code></pre>
+<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+
+<h2 id="suppress">suppress</h2>
+<pre><code>caddy-analyze suppress validate suppression.yaml
+caddy-analyze --suppression-file suppression.yaml suppress list
+head -n 1 access.log | caddy-analyze --suppression-file suppression.yaml suppress test -
+caddy-analyze --suppression-file suppression.yaml --detect --show-suppressed access.log</code></pre>
+<p><code>validate</code> checks a file and returns a non-zero status on errors. <code>list</code> prints the active rules as JSON. <code>test</code> accepts one Caddy JSON access log entry as an argument or on stdin with <code>-</code>, and reports which matches are actionable or suppressed. It does not replay behavioral history.</p>
+<p><code>--show-suppressed</code> includes a separate count and up to 50 samples in local reports only. Suppressions affect detection-based decisions; independent Guard limits, feeds and country rules still apply. See <a href="../guide/configuration.html#suppressions">configuration</a>.</p>
 
 <h2 id="top">top</h2>
 <pre><code>caddy-analyze top [dimension] [source...] [flags]</code></pre>
@@ -352,7 +362,7 @@ sudo caddy-analyze guard access.log --never-block-file whitelist.txt</code></pre
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#decision" class="toc-link">Choose a command</a><a href="#analyze" class="toc-link">Analyze: the root command</a><a href="#tail" class="toc-link">tail</a><a href="#top" class="toc-link">top</a><a href="#diff" class="toc-link">diff</a><a href="#baseline" class="toc-link">baseline save</a><a href="#doctor" class="toc-link">doctor</a><a href="#guard" class="toc-link">guard</a><a href="#firewall" class="toc-link">block and unban</a><a href="#blocklist" class="toc-link">blocklist</a><a href="#config" class="toc-link">config</a><a href="#whitelist" class="toc-link">whitelist</a><a href="#sigma" class="toc-link">export-sigma</a><a href="#update" class="toc-link">update</a><a href="#completion" class="toc-link">completion and version</a><a href="#combinations" class="toc-link">Useful combinations</a><a href="#global-flags" class="toc-link">Global flags: complete reference</a><a href="#subcommand-flags" class="toc-link">Subcommand-specific flags</a><a href="#tail-flags" class="toc-link h3">tail</a><a href="#top-flags" class="toc-link h3">top</a><a href="#baseline-flags" class="toc-link h3">baseline save</a><a href="#blocklist-flags" class="toc-link h3">blocklist</a><a href="#guard-flags" class="toc-link h3">guard</a><a href="#block-unban-flags" class="toc-link h3">block and unban</a><a href="#config-flags" class="toc-link h3">config</a><a href="#whitelist-flags" class="toc-link h3">whitelist</a><a href="#update-flags" class="toc-link h3">update</a><a href="#export-flags" class="toc-link h3">export-sigma</a><a href="#help-flags" class="toc-link h3">help and --help</a></nav>
+  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#decision" class="toc-link">Choose a command</a><a href="#analyze" class="toc-link">Analyze: the root command</a><a href="#tail" class="toc-link">tail</a><a href="#suppress" class="toc-link">suppress</a><a href="#top" class="toc-link">top</a><a href="#diff" class="toc-link">diff</a><a href="#baseline" class="toc-link">baseline save</a><a href="#doctor" class="toc-link">doctor</a><a href="#guard" class="toc-link">guard</a><a href="#firewall" class="toc-link">block and unban</a><a href="#blocklist" class="toc-link">blocklist</a><a href="#config" class="toc-link">config</a><a href="#whitelist" class="toc-link">whitelist</a><a href="#sigma" class="toc-link">export-sigma</a><a href="#update" class="toc-link">update</a><a href="#completion" class="toc-link">completion and version</a><a href="#combinations" class="toc-link">Useful combinations</a><a href="#global-flags" class="toc-link">Global flags: complete reference</a><a href="#subcommand-flags" class="toc-link">Subcommand-specific flags</a><a href="#tail-flags" class="toc-link h3">tail</a><a href="#top-flags" class="toc-link h3">top</a><a href="#baseline-flags" class="toc-link h3">baseline save</a><a href="#blocklist-flags" class="toc-link h3">blocklist</a><a href="#guard-flags" class="toc-link h3">guard</a><a href="#block-unban-flags" class="toc-link h3">block and unban</a><a href="#config-flags" class="toc-link h3">config</a><a href="#whitelist-flags" class="toc-link h3">whitelist</a><a href="#update-flags" class="toc-link h3">update</a><a href="#export-flags" class="toc-link h3">export-sigma</a><a href="#help-flags" class="toc-link h3">help and --help</a></nav>
 </div>
 <script src="../docs.min.js?v=36"></script>
 </body>

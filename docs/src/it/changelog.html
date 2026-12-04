@@ -3,6 +3,18 @@
 <p>Tutte le modifiche rilevanti a <code>caddy-analyzer</code> saranno documentate in questo file.</p>
 <p>Il formato si basa su <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a> e questo progetto aderisce al <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 
+<h2 id="0-11-0">0.11.0 — 2026-12-04</h2>
+<h3>Aggiunto</h3>
+<ul>
+<li><strong>Eccezioni di rilevamento</strong>: limita le eccezioni a una firma o categoria e a richieste specifiche. Configurale in JSON o YAML e controllale con <code>suppress list</code>, <code>suppress test</code> e <code>suppress validate</code>.</li>
+<li><strong>Audit locale</strong>: <code>--detect --show-suppressed</code> mostra le eccezioni in una sezione separata. I rilevamenti esclusi non attivano blocchi o notifiche di Guard e non vengono esportati; le protezioni indipendenti restano attive.</li>
+<li><strong>Host in tail</strong>: <code>tail --show-host</code> mostra l'header <code>Host</code> con l'eventuale porta senza cambiare l'output predefinito.</li>
+</ul>
+<h3>Modificato</h3>
+<ul><li>Report su Coveralls e soglia CI dell'80% di copertura complessiva delle istruzioni Go. Aggiornate le dipendenze mantenendo Go 1.25.13.</li></ul>
+<h3>Corretto</h3>
+<ul><li><code>config set</code> conserva le impostazioni esistenti; una configurazione non valida interrompe l'avvio normale.</li><li>L'analisi baseline funziona senza GeoIP.</li><li>Il deploy Pages attende l'artifact e usa un nome diverso per ogni tentativo.</li><li><code>make build</code> ricompila i sorgenti modificati anche quando esiste già un binario.</li></ul>
+
 <h2 id="0-10-1">0.10.1 — 2026-11-21</h2>
 <h3>Corretto</h3>
 <ul>

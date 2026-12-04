@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-04
+
+### Added
+- **Detection exceptions ([#108](https://github.com/lenny-ts/caddy-analyzer/issues/108))**: scope exceptions to a specific signature or detection category and filter by host, path, method, IP/CIDR, User-Agent or status. Configure them in JSON or a standalone YAML/JSON file. Use `suppress list`, `suppress test` and `suppress validate` to inspect and check the rules.
+- **Local suppression audit**: opt in with `--detect --show-suppressed`. Suppressed detections are excluded from actionable counts, remote reports, and detection-driven Guard bans and alerts. Independent Guard protections still apply.
+- **Hostnames in tail ([#164](https://github.com/lenny-ts/caddy-analyzer/issues/164))**: `tail --show-host` shows the logged request's `Host` header, including the port when present. It works with `--detect` and `--defang`; default output is unchanged.
+
+### Changed
+- **Coverage**: publish test coverage to Coveralls and enforce an 80% overall Go statement-coverage minimum in CI.
+- **Dependencies**: refresh pinned CI and release actions and update Go dependencies while retaining Go 1.25.13 compatibility.
+
+### Fixed
+- **Configuration handling**: `config set` preserves existing settings. Invalid configuration stops normal command startup instead of falling back silently.
+- **Baseline without GeoIP**: baseline analysis continues when the GeoIP database is unavailable.
+- **GitHub Pages**: wait for the uploaded artifact before deployment and use attempt-specific names to avoid collisions on retries.
+- **Local builds**: `make build` recompiles changed sources even when the binary already exists.
+
 ## [0.10.1] - 2026-11-21
 
 ### Fixed

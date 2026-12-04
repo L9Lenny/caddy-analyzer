@@ -37,12 +37,22 @@ caddy-analyze --from 2h --5xx --slow 500ms access.log
 caddy-analyze --format loki --remote-url https://logs.example/api/prom/push access.log</code></pre>
 
 <h2 id="tail">tail</h2>
-<pre><code>caddy-analyze tail [source...] [--detect]</code></pre>
+<pre><code>caddy-analyze tail [source...] [--detect] [--show-host]</code></pre>
+<p><code>--show-host</code> displays the logged HTTP Host header, including the port if present, next to the path. It is off by default and has no effect on operational log entries.</p>
 <p>Streams entries as they arrive and colorizes status, method, path, latency and client IP. It is the interactive choice for troubleshooting a live service. <code>--detect</code> highlights matching requests inline; it does not modify the firewall. Filters still apply, so a filtered-out entry is not printed.</p>
 <p><code>tail</code> and filtered listings show <code>YYYY-MM-DD HH:MM:SS</code> for both HTTP requests and operational events, so historical entries remain distinguishable across days.</p>
 <pre><code>2026-10-08 21:19:24  404 WARN  GET /.env.production  (5.56 KB, 2.19ms) - 203.0.113.10</code></pre>
 <pre><code>caddy-analyze tail docker://caddy --detect --5xx
 caddy-analyze tail --grep '/admin|wp-login' /var/log/caddy/access.log</code></pre>
+<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+
+<h2 id="suppress">suppress</h2>
+<pre><code>caddy-analyze suppress validate suppression.yaml
+caddy-analyze --suppression-file suppression.yaml suppress list
+head -n 1 access.log | caddy-analyze --suppression-file suppression.yaml suppress test -
+caddy-analyze --suppression-file suppression.yaml --detect --show-suppressed access.log</code></pre>
+<p><code>validate</code> checks a file and returns a non-zero status on errors. <code>list</code> prints the active rules as JSON. <code>test</code> accepts one Caddy JSON access log entry as an argument or on stdin with <code>-</code>, and reports which matches are actionable or suppressed. It does not replay behavioral history.</p>
+<p><code>--show-suppressed</code> includes a separate count and up to 50 samples in local reports only. Suppressions affect detection-based decisions; independent Guard limits, feeds and country rules still apply. See <a href="../guide/configuration.html#suppressions">configuration</a>.</p>
 
 <h2 id="top">top</h2>
 <pre><code>caddy-analyze top [dimension] [source...] [flags]</code></pre>

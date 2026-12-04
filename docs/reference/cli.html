@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../reference/cli.html">Reference</a><span class="sep">/</span><span>CLI Reference</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · updated <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · updated <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <div class="cli-heading"><div><div class="hero-badge">Command line interface</div><h1>CLI Reference</h1></div></div>
 <p>Entry point: <code>caddy-analyze [flags] [source...]</code> — sources resolved via <a href="../sources.html">Log Sources</a> or <a href="../guide/configuration.html">caddy-analyzer.json</a>. Below: every flag, its scope, and whether it touches the system.</p>
 <div class="callout callout-info"><div class="callout-label">Operational guide</div>For step-by-step explanations, use cases and subcommand-specific flags, see <a href="commands.html">All commands</a>.</div>
@@ -83,7 +83,7 @@
 <h2 id="global">Global flags — Scope &amp; root</h2>
 <p><span class="pill pill-all">all</span> = persistent on every subcommand. <span class="pill pill-root">root only</span> = only on the root command (not on <code>tail</code> etc.). No flag itself requires root; subcommands <code>guard</code>/<code>block</code>/<code>unban</code> do (see their pages).</p>
 
-<h3>Persistent — all subcommands</h3>
+<h3 id="persistent-all-subcommands">Persistent — all subcommands</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Flag</th><th>Short</th><th>Default</th><th>Scope</th><th>Description</th></tr></thead>
 <tbody>
@@ -124,6 +124,7 @@
 <tr><td><code>--against</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Compare with a baseline JSON file</td></tr>
 <tr><td><code>--threshold</code></td><td></td><td>20</td><td><span class="pill pill-all">all</span></td><td>Regression threshold percentage</td></tr>
 <tr><td><code>--custom-patterns</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Load validated custom detection JSON; repeatable</td></tr>
+<tr><td><code>--suppression-file</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Append exceptions from a YAML or JSON file</td></tr>
 <tr><td><code>--remote-url</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Elasticsearch/OpenSearch bulk or Loki endpoint</td></tr>
 <tr><td><code>--remote-index</code></td><td></td><td>caddy-analyzer</td><td><span class="pill pill-all">all</span></td><td>Elasticsearch/OpenSearch index</td></tr>
 <tr><td><code>--remote-user/password/token</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Remote Basic or Bearer authentication</td></tr>
@@ -131,7 +132,7 @@
 </tbody>
 </table></div>
 
-<h3>Root only</h3>
+<h3 id="root-only">Root only</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Flag</th><th>Short</th><th>Scope</th><th>Description</th></tr></thead>
 <tbody>
@@ -140,6 +141,8 @@
 <tr><td><code>--watch</code></td><td><code>-w</code></td><td><span class="pill pill-root">root only</span></td><td>Live TUI dashboard (9 tabs, including Top Domains)</td></tr>
 <tr><td><code>--detect</code></td><td><code>-d</code></td><td><span class="pill pill-root">root only</span></td><td>26-category threat detection</td></tr>
 <tr><td><code>--version</code></td><td><code>-v</code></td><td><span class="pill pill-root">root only</span></td><td>Print version and exit</td></tr>
+<tr><td><code>--explain</code></td><td></td><td><span class="pill pill-root">root only</span></td><td>Explain one-shot <code>--detect</code> matches on stderr</td></tr>
+<tr><td><code>--show-suppressed</code></td><td></td><td><span class="pill pill-root">root only</span></td><td>Include excluded detections in local <code>--detect</code> reports</td></tr>
 </tbody>
 </table></div>
 
@@ -149,7 +152,9 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Command</th><th>Scope</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>tail</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Stream and colorize (local <code>--detect</code>)</td></tr>
+<tr><td><a href="commands.html#tail"><code>tail</code></a></td><td><span class="pill pill-readonly">read-only</span></td><td>Stream and colorize (local <code>--detect</code> and <code>--show-host</code>)</td></tr>
+<tr><td><a href="commands.html#suppress"><code>suppress</code></a></td><td><span class="pill pill-readonly">read-only</span></td><td>List, test and validate detection exceptions</td></tr>
+<tr><td><code>rules test</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Inspect signature matches and rule IDs locally</td></tr>
 <tr><td><code>top</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Ranked inspector (10 dimensions)</td></tr>
 <tr><td><code>diff</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Compare two logs</td></tr>
 <tr><td><code>baseline</code></td><td>writes file</td><td>Save versioned analysis baselines</td></tr>
@@ -174,7 +179,7 @@
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#global" class="toc-link">Global flags — Scope &amp;amp; root</a><a href="#subcommands" class="toc-link">Subcommands</a><a href="#guard-self-ip" class="toc-link h3">Guard-only self-IP flag</a><a href="#persistent-all-subcommands" class="toc-link h3">Persistent — all subcommands</a><a href="#root-only" class="toc-link h3">Root only</a></nav>
+  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#global" class="toc-link">Global flags — Scope &amp;amp; root</a><a href="#persistent-all-subcommands" class="toc-link h3">Persistent — all subcommands</a><a href="#root-only" class="toc-link h3">Root only</a><a href="#subcommands" class="toc-link">Subcommands</a><a href="#guard-self-ip" class="toc-link h3">Guard-only self-IP flag</a></nav>
 </div>
 <script src="../docs.min.js?v=36"></script>
 </body>

@@ -2,6 +2,11 @@
 <h1>MITRE, Sigma ed evasione</h1>
 <p>Come i rilevamenti vengono etichettati, esportati e perché le semplici codifiche non li aggirano. Per le 26 righe con confidenza/descrizione/esempio, consulta <a href="security-categories.html">Categorie</a>.</p>
 
+<h2 id="rule-explanations">Ispezionare una corrispondenza</h2>
+<pre><code>caddy-analyze rules test /health
+caddy-analyze --detect --explain --no-auto-download access.log</code></pre>
+<p>Le spiegazioni includono ID della firma, campo e testo corrispondenti, normalizzazione e confidenza. L'analisi singola scrive le spiegazioni su stderr. Authorization e cookie sono oscurati; possono comparire altri dati della richiesta. Usa l'ID della regola in una <a href="../guide/configuration.html#suppressions">eccezione circoscritta</a> quando una richiesta legittima la attiva.</p>
+
 <h2 id="mitre">Mappatura MITRE ATT&amp;CK — ID verificati</h2>
 <p>ID da <code>pkg/analysis/detectionTechniques</code>, verificati rispetto ad ATT&amp;CK. La mappatura è usata per l'export Sigma; i record attuali dei report JSON e HTML non includono un array <code>techniques</code>.</p>
 <div class="table-wrap"><table>

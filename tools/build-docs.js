@@ -44,37 +44,24 @@ function loadPartials() {
 }
 
 function extractHeadings(html) {
-  const headings = [];
-  const re = /<h([23])\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/gi;
-  let m;
-  while ((m = re.exec(html)) !== null) {
-    // also catch h2/h3 without id — will be slugified in docs.js, but for TOC we only list those with id or generate one
-    const level = m[1];
-    const id = m[2];
-    const text = m[3].replace(/<[^>]+>/g, '').replace(/#$/, '').trim();
-    if (headingShouldSkip(m[0])) continue;
-    headings.push({ level, id, text });
-  }
-  // fallback: h2/h3 without id
-  const re2 = /<h([23])\b(?![^>]*\bid=)[^>]*>([\s\S]*?)<\/h\1>/gi;
-  while ((m = re2.exec(html)) !== null) {
-    if (headingShouldSkip(m[0])) continue;
-    const level = m[1];
-    const raw = m[2].replace(/<[^>]+>/g, '').trim();
-    const id = slugify(raw);
-    if (!id) continue;
-    headings.push({ level, id, text: raw });
-  }
-  return headings;
-}
-
-function headingShouldSkip(tag) {
-  // skip headings inside table/pre/callout — handled by placeholder check in docs.js, here approximate
-  return false;
+  return [...html.matchAll(/<h([23])\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/gi)]
+    .map(([, level, id, text]) => ({ level, id, text: text.replace(/<[^>]+>/g, '').replace(/#$/, '').trim() }));
 }
 
 function slugify(s) {
   return s.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+}
+
+function addHeadingIds(html) {
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
+  return html.replace(/<h([23])\b(?![^>]*\bid=)([^>]*)>([\s\S]*?)<\/h\1>/gi, (original, level, attrs, text) => {
+    const base = slugify(text.replace(/<[^>]+>/g, ''));
+    if (!base) return original;
+    let id = base;
+    for (let suffix = 2; ids.has(id); suffix++) id = `${base}-${suffix}`;
+    ids.add(id);
+    return `<h${level}${attrs} id="${id}">${text}</h${level}>`;
+  });
 }
 
 function buildToc(headings, ui) {
@@ -264,6 +251,7 @@ function buildPage(srcPath, partials) {
     raw = `${introEnd === -1 ? raw : raw.slice(0, introEnd)}${changelogHtml()}`;
   }
 
+  raw = addHeadingIds(raw);
   const headings = extractHeadings(raw);
   const tocHtml = buildToc(headings, ui);
 

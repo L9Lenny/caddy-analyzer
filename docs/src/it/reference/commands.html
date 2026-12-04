@@ -36,12 +36,22 @@ caddy-analyze --from 2h --5xx --slow 500ms access.log
 caddy-analyze --format loki --remote-url https://logs.example/api/prom/push access.log</code></pre>
 
 <h2 id="tail">tail</h2>
-<pre><code>caddy-analyze tail [source...] [--detect]</code></pre>
+<pre><code>caddy-analyze tail [source...] [--detect] [--show-host]</code></pre>
+<p><code>--show-host</code> mostra l'header HTTP Host registrato, inclusa l'eventuale porta, accanto al percorso. È disattivato per impostazione predefinita e non modifica gli eventi operativi.</p>
 <p>Trasmette le voci appena arrivano e colora stato, metodo, percorso, latenza e IP client. È la scelta interattiva per diagnosticare un servizio attivo. <code>--detect</code> evidenzia inline le richieste sospette e non modifica il firewall. I filtri si applicano anche qui.</p>
 <p><code>tail</code> e gli elenchi filtrati mostrano <code>YYYY-MM-DD HH:MM:SS</code> sia per le richieste HTTP sia per gli eventi operativi, permettendo di distinguere i giorni nei log storici.</p>
 <pre><code>2026-10-08 21:19:24  404 WARN  GET /.env.production  (5.56 KB, 2.19ms) - 203.0.113.10</code></pre>
 <pre><code>caddy-analyze tail docker://caddy --detect --5xx
 caddy-analyze tail --grep '/admin|wp-login' /var/log/caddy/access.log</code></pre>
+<pre><code>caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
+
+<h2 id="suppress">suppress</h2>
+<pre><code>caddy-analyze suppress validate suppression.yaml
+caddy-analyze --suppression-file suppression.yaml suppress list
+head -n 1 access.log | caddy-analyze --suppression-file suppression.yaml suppress test -
+caddy-analyze --suppression-file suppression.yaml --detect --show-suppressed access.log</code></pre>
+<p><code>validate</code> controlla un file e restituisce un codice diverso da zero in caso di errore. <code>list</code> stampa le regole attive in JSON. <code>test</code> accetta una sola riga JSON del log di accesso Caddy come argomento o da stdin tramite <code>-</code> e distingue i rilevamenti attivi da quelli esclusi. Non rielabora lo storico comportamentale.</p>
+<p><code>--show-suppressed</code> aggiunge un conteggio separato e fino a 50 esempi ai soli report locali. Le eccezioni riguardano il rilevamento; soglie, feed e regole geografiche indipendenti di Guard restano attivi. Vedi la <a href="../guide/configuration.html#suppressions">configurazione</a>.</p>
 
 <h2 id="top">top</h2>
 <pre><code>caddy-analyze top [dimension] [source...] [flags]</code></pre>
