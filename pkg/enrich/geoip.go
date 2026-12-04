@@ -469,9 +469,10 @@ func (g *GeoIP) Path() string {
 // Lookup returns GeoInfo for the given IP. For private/loopback IPs
 // returns a zero-value GeoInfo without hitting the database. Results
 // are cached for geoCacheTTL. While a background download is in
-// progress (see NewGeoIPAsync), returns a zero GeoInfo with no error.
+// progress (see NewGeoIPAsync), or when no GeoIP instance is available,
+// returns a zero GeoInfo with no error.
 func (g *GeoIP) Lookup(ip string) (types.GeoInfo, error) {
-	if IsPrivateOrLoopback(ip) {
+	if g == nil || IsPrivateOrLoopback(ip) {
 		return types.GeoInfo{}, nil
 	}
 	parsed := net.ParseIP(ip)

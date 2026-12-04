@@ -148,3 +148,41 @@ func TestReopenLockedFailure(t *testing.T) {
 		t.Error("expected error handler to be called on reopen failure")
 	}
 }
+
+func TestAuditLogContinuesAfterRotation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "audit.jsonl")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(path, maxAuditSize); err != nil {
+		t.Fatal(err)
+	}
+	old := []byte("previous rotation")
+	if err := os.WriteFile(path+".1", old, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	logger, err := New(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer logger.Close()
+	logger.Log("block", "192.0.2.1", "first event", "1m")
+	logger.Log("unblock", "192.0.2.1", "expiry", "")
+	if err := logger.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(path + ".2"); err != nil || string(got) != string(old) {
+		t.Fatalf("previous rotation was not retained: %q, %v", got, err)
+	}
+	if info, err := os.Stat(path + ".1"); err != nil || info.Size() <= maxAuditSize {
+		t.Fatalf("rotated log is missing or incomplete: %v, %v", info, err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entry Entry
+	if err := json.Unmarshal(got, &entry); err != nil || entry.Action != "unblock" {
+		t.Fatalf("new log did not record the next event: %q, %v", got, err)
+	}
+}
