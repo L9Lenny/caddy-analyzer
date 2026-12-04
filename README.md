@@ -298,6 +298,8 @@ Clean entries look identical to `tail` without `--detect` — no markers, no bad
 
 `tail` and filtered listings show `YYYY-MM-DD HH:MM:SS` for HTTP requests and operational events, so historical entries remain distinguishable across days.
 
+Use `tail --show-host` to show the request's `Host` header (including its port when present) on access log lines. This is useful when tailing multiple virtual hosts: `caddy-analyze tail --detect --show-host /var/log/caddy/*.log`.
+
 > **Note:** `--detect` is a local flag on `tail` (not the root-level `--detect`). Run `caddy-analyze tail --help` for details.
 
 ---
