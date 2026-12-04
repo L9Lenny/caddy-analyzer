@@ -47,11 +47,7 @@ func (m matchEvidence) explanation(det Detection, entry *types.LogEntry, lowerUR
 		return x
 	}
 
-	// Content-based IDs do not shift when unrelated rules are added or reordered.
-	p := m.pattern
-	id := sha256.Sum256([]byte(fmt.Sprintf("%q:%q:%q:%q:%t:%t:%t",
-		p.dtype, p.desc, p.re.String(), p.source, p.uaOnly, p.matchUA, p.matchAuth)))
-	x.RuleID = fmt.Sprintf("%s-%X", strings.ToUpper(string(p.dtype)), id[:8])
+	x.RuleID = m.pattern.ruleID
 	x.Matched = m.text[m.start:m.end]
 
 	add := func(name, value string) {
@@ -115,4 +111,11 @@ func (m matchEvidence) explanation(det Detection, entry *types.LogEntry, lowerUR
 	}
 	add("lowercase", m.text)
 	return x
+}
+
+// Content-based IDs do not shift when unrelated rules are added or reordered.
+func (p compiledPattern) stableRuleID() string {
+	id := sha256.Sum256([]byte(fmt.Sprintf("%q:%q:%q:%q:%t:%t:%t",
+		p.dtype, p.desc, p.re.String(), p.source, p.uaOnly, p.matchUA, p.matchAuth)))
+	return fmt.Sprintf("%s-%X", strings.ToUpper(string(p.dtype)), id[:8])
 }

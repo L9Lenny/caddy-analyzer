@@ -362,6 +362,8 @@ type Stats struct {
 	SuspiciousIPs        map[string]int64
 	SuspiciousDetails    map[string][]string
 	SuspiciousDetections map[string][]DetectionRecord
+	SuppressedCount      int64                 `json:"suppressed_count,omitempty"`
+	SuppressedDetections []SuppressedDetection `json:"suppressed_detections,omitempty"`
 
 	durHist durationHistogram
 }
@@ -374,6 +376,15 @@ type DetectionRecord struct {
 	Method     string `json:"method"`
 	URI        string `json:"uri"`
 	Status     int    `json:"status"`
+}
+
+// SuppressedDetection is a local audit record without raw request evidence.
+type SuppressedDetection struct {
+	Category string `json:"category"`
+	Rule     string `json:"rule,omitempty"`
+	IP       string `json:"ip,omitempty"`
+	Path     string `json:"path,omitempty"`
+	Reason   string `json:"reason,omitempty"`
 }
 
 type CountItem struct {

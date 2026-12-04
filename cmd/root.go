@@ -41,6 +41,7 @@ var (
 	flagWatch          bool
 	flagDetect         bool
 	flagExplain        bool
+	flagShowSuppressed bool
 	flagOutput         string
 	flag2xx            bool
 	flag3xx            bool
@@ -83,6 +84,9 @@ var (
 	flagOpsOnly        bool
 	flagCustomPatterns []string
 	customPatterns     []analysis.DetectionPattern
+	suppressionFile    string
+	suppressionRules   []analysis.SuppressionRule
+	suppressions       *analysis.Suppressions
 	authAbuse          *analysis.AuthAbuseDetector
 )
 
@@ -144,17 +148,36 @@ Examples:
 	RunE: runAnalysis,
 	// Tuning is resolved once, before any subcommand runs, because the
 	// setters it calls are not safe to use after work has started (#25).
-	PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
-		cfg, _, err := config.Load()
-		if err != nil {
-			// A broken config file is reported by the commands that need it;
-			// tuning simply falls back to defaults rather than blocking a run.
-			cfg = nil
-		}
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		if err := loadCustomPatterns(); err != nil {
 			return err
 		}
 		authAbuse = nil
+		suppressions, suppressionRules = nil, nil
+		// Validation targets an explicit file; reset must be able to remove
+		// a broken default file without first loading it.
+		if cmd.Name() == "validate" && cmd.Parent().Name() == "suppress" ||
+			(cmd.Name() == "config" && len(args) > 0 && isConfigReset(args[0])) {
+			return nil
+		}
+		cfg, _, err := config.Load()
+		if err != nil {
+			return err
+		}
+		if cfg != nil {
+			suppressionRules = cfg.Suppress
+		}
+		if suppressionFile != "" {
+			extra, err := config.LoadSuppressionFile(suppressionFile)
+			if err != nil {
+				return err
+			}
+			suppressionRules = append(suppressionRules, extra...)
+		}
+		suppressions, err = analysis.CompileSuppressions(suppressionRules, customPatterns)
+		if err != nil {
+			return err
+		}
 		if cfg != nil && cfg.BehavioralDetection != nil {
 			authAbuse, err = analysis.NewAuthAbuseDetector(cfg.BehavioralDetection.AuthAbuse)
 			if err != nil {
@@ -223,6 +246,7 @@ func init() {
 	flags.StringArrayVar(&flagLevel, "level", nil, "Filter operational logs by level (error, warn, info, debug). Repeatable")
 	flags.BoolVarP(&flagOpsOnly, "ops-only", "", false, "Show only operational (non-HTTP) log events")
 	flags.StringArrayVar(&flagCustomPatterns, "custom-patterns", nil, "Load custom detection patterns from JSON (repeatable)")
+	flags.StringVar(&suppressionFile, "suppression-file", "", "Append detection exceptions from a standalone YAML or JSON file")
 	flags.StringVar(&flagMaxLatency, "max-latency", "", "Filter requests faster than duration (e.g. 500ms, 1s). Counterpart to --slow")
 	flags.StringVar(&flagMinSize, "min-size", "", "Filter responses at least this size (bytes, or k/mb/gb suffix e.g. 1mb)")
 	flags.StringVar(&flagMaxSize, "max-size", "", "Filter responses at most this size (bytes, or k/mb/gb suffix e.g. 512kb)")
@@ -239,6 +263,7 @@ func init() {
 	rootFlags.BoolVarP(&flagWatch, "watch", "w", false, "Live dashboard (RPS, top IP, status)")
 	rootFlags.BoolVarP(&flagDetect, "detect", "d", false, "Detect suspicious activity (SQLi, XSS, scanners, etc.)")
 	rootFlags.BoolVar(&flagExplain, "explain", false, "Explain detections on stderr in one-shot --detect mode (may expose request data)")
+	rootFlags.BoolVar(&flagShowSuppressed, "show-suppressed", false, "Include suppressed detections in local --detect reports")
 
 	rootCmd.Flags().BoolP("version", "v", false, "Version")
 	rootCmd.Version = Version
@@ -287,7 +312,15 @@ func newDetector(session ...*analysis.AuthAbuseDetector) *analysis.Detector {
 	}
 	det := analysis.NewDetectorWithPatterns(customPatterns, auth)
 	det.SetUARotationThreshold(flagUARotation)
+	det.SetSuppressions(suppressions, nil)
 	return det
+}
+
+func setReportDetector(engine *analysis.Engine, det *analysis.Detector) {
+	engine.SetDetector(det)
+	if flagShowSuppressed {
+		engine.EnableSuppressionAudit()
+	}
 }
 
 func runAnalysis(cmd *cobra.Command, args []string) error {
@@ -345,6 +378,9 @@ func validateFlags() error {
 	if flagExplain && (!flagDetect || flagWatch || flagFollow || flagInterval != "" || flagAgainst != "") {
 		return fmt.Errorf("--explain requires --detect in one-shot analysis mode")
 	}
+	if flagShowSuppressed && (!flagDetect || flagWatch || flagAgainst != "") {
+		return fmt.Errorf("--show-suppressed requires --detect and a local analysis report")
+	}
 	if flagWorkers < 0 {
 		return fmt.Errorf("--workers must be 0 or greater")
 	}
@@ -369,6 +405,9 @@ func validateFlags() error {
 		return fmt.Errorf("unsupported --format %q (supported: table, json, csv, html, elasticsearch, opensearch, loki)", flagFormat)
 	}
 	remoteFormat := output.ParseFormat(flagFormat)
+	if flagShowSuppressed && (remoteFormat == output.FormatElasticsearch || remoteFormat == output.FormatOpenSearch || remoteFormat == output.FormatLoki) {
+		return fmt.Errorf("--show-suppressed is only available for local reports")
+	}
 	if (remoteFormat == output.FormatElasticsearch || remoteFormat == output.FormatOpenSearch || remoteFormat == output.FormatLoki) && flagRemoteURL == "" {
 		return fmt.Errorf("--remote-url is required for remote format %q", flagFormat)
 	}
@@ -400,7 +439,7 @@ func runOnceMode(ctx context.Context, sources []types.LogSource, filters types.F
 				printDetectionExplanation(os.Stderr, x, flagDefang)
 			})
 		}
-		engine.SetDetector(det)
+		setReportDetector(engine, det)
 	}
 	engine.Stats().MaxCardinality = flagMaxCard
 	sections := types.DefaultTopSections()
@@ -780,7 +819,7 @@ func runFollowMode(ctx context.Context, sources []types.LogSource, filters types
 	opEngine := analysis.NewOperationalEngine(filters)
 	if flagDetect {
 		det := newDetector(authSession)
-		engine.SetDetector(det)
+		setReportDetector(engine, det)
 	}
 	engine.Stats().MaxCardinality = flagMaxCard
 	windowStart := time.Now()
@@ -809,7 +848,7 @@ func runFollowMode(ctx context.Context, sources []types.LogSource, filters types
 		opEngine = analysis.NewOperationalEngine(filters)
 		if flagDetect {
 			det := newDetector(authSession)
-			engine.SetDetector(det)
+			setReportDetector(engine, det)
 		}
 		engine.Stats().MaxCardinality = flagMaxCard
 		windowStart = time.Now()
@@ -911,7 +950,7 @@ func runIntervalMode(ctx context.Context, sources []types.LogSource, filters typ
 		opEngine = analysis.NewOperationalEngine(filters)
 		if flagDetect {
 			det := newDetector(authSession)
-			engine.SetDetector(det)
+			setReportDetector(engine, det)
 		}
 	}
 
@@ -1018,7 +1057,9 @@ func runWatch(ctx context.Context, sources []types.LogSource) error {
 		defer func() { _ = geoip.Close() }()
 	}
 
-	p := tea.NewProgram(tui.NewModelWithGeoIPAndPatterns(linesCh, geoip, customPatterns, authAbuse.NewSession()), tea.WithAltScreen())
+	det := analysis.NewDetectorWithPatterns(customPatterns, authAbuse.NewSession())
+	det.SetSuppressions(suppressions, nil)
+	p := tea.NewProgram(tui.NewModelWithDetector(linesCh, geoip, det), tea.WithAltScreen())
 	_, err = p.Run()
 	return err
 }

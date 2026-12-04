@@ -38,6 +38,16 @@ func (r *Report) printHTML() error {
 		op := generateOperationalHTML(r.opStats, r.top)
 		out = strings.Replace(out, "</body>", op+"</body>", 1)
 	}
+	if count, records := r.suppressionAudit(); count > 0 {
+		var audit strings.Builder
+		fmt.Fprintf(&audit, `<div class="card"><h2>Suppressed detections: %d (showing %d)</h2><ul>`, count, len(records))
+		for _, record := range records {
+			fmt.Fprintf(&audit, "<li>%s %s %s %s %s</li>", escapeHTML(record.Category), escapeHTML(record.Rule),
+				escapeHTML(record.IP), escapeHTML(record.Path), escapeHTML(record.Reason))
+		}
+		audit.WriteString("</ul></div>")
+		out = strings.Replace(out, "</body>", audit.String()+"</body>", 1)
+	}
 
 	_, err := fmt.Fprint(r.writer, out)
 	return err

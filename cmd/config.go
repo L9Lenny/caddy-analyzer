@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -66,6 +67,14 @@ func runConfigCmd(cmd *cobra.Command, args []string) error {
 	}
 }
 
+func isConfigReset(arg string) bool {
+	switch strings.ToLower(arg) {
+	case "reset", "clear", "rm":
+		return true
+	}
+	return false
+}
+
 func showConfig() error {
 	cfg, path, err := config.Load()
 	if err != nil || cfg == nil || path == "" {
@@ -94,7 +103,13 @@ func setConfig(source string) error {
 		path = config.LocalConfigPath()
 	}
 
-	cfg := config.Config{Source: source, Namespace: flagK8sNS}
+	cfg, err := config.LoadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		cfg = &config.Config{}
+	} else if err != nil {
+		return fmt.Errorf("read existing config: %w", err)
+	}
+	cfg.Source, cfg.Namespace = source, flagK8sNS
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err

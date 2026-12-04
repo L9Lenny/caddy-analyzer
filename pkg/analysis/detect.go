@@ -11,6 +11,7 @@ import (
 	"os"
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -204,6 +205,7 @@ const defaultUARotationThreshold = 10
 // shared safely across Detector instances.
 type compiledPattern struct {
 	re         *regexp.Regexp
+	ruleID     string
 	dtype      DetectionType
 	desc       string
 	confidence int
@@ -237,6 +239,7 @@ func getCompiledPatterns() []compiledPattern {
 		compiledPatternsCache = compilePatterns()
 		for i := range compiledPatternsCache {
 			compiledPatternsCache[i].gate = extractGate(compiledPatternsCache[i].re.String())
+			compiledPatternsCache[i].ruleID = compiledPatternsCache[i].stableRuleID()
 		}
 		uriMarkers, uaMarkers, authMarkers = buildMarkers(compiledPatternsCache)
 	})
@@ -245,7 +248,10 @@ func getCompiledPatterns() []compiledPattern {
 
 type Detector struct {
 	explain             func(Explanation)
+	suppressions        *Suppressions
+	onSuppressed        func(*types.LogEntry, Detection, string, SuppressionRule)
 	authAbuse           *AuthAbuseDetector
+	authAudit           *AuthAbuseDetector
 	patterns            []compiledPattern
 	customPatterns      []compiledPattern
 	ipStats             map[string]*IPDetStats
@@ -273,7 +279,7 @@ func NewDetectorWithPatterns(custom []DetectionPattern, auth ...*AuthAbuseDetect
 	}
 	compiled := make([]compiledPattern, 0, len(custom))
 	for _, p := range custom {
-		compiled = append(compiled, compiledPattern{
+		signature := compiledPattern{
 			re:         compileLowercase(p.Pattern),
 			dtype:      DetectionType(p.Type),
 			desc:       p.Description,
@@ -281,7 +287,9 @@ func NewDetectorWithPatterns(custom []DetectionPattern, auth ...*AuthAbuseDetect
 			source:     p.Source,
 			techniques: splitTechniques(p.MITRE),
 			literals:   extractPureLiterals(p.Pattern),
-		})
+		}
+		signature.ruleID = signature.stableRuleID()
+		compiled = append(compiled, signature)
 	}
 	return &Detector{
 		authAbuse:           authAbuse,
@@ -922,6 +930,35 @@ func init() {
 	addRaw(`(?i)(%E5%98%8A|%E5%98%8D)`, DetCRLFInjection, "CRLF: Java ghost bits bypass (raw URI)", 8)
 
 	rawMarkers, _, _ = buildMarkers(rawPatterns)
+	for i := range rawPatterns {
+		rawPatterns[i].ruleID = rawPatterns[i].stableRuleID()
+	}
+}
+
+// SetSuppressions configures detection exceptions and an optional audit
+// observer. The observer never receives raw match evidence.
+func (d *Detector) SetSuppressions(rules *Suppressions, observe func(*types.LogEntry, Detection, string, SuppressionRule)) {
+	d.suppressions, d.onSuppressed = rules, observe
+	d.authAbuse.SetSuppressions(rules)
+	d.authAudit = nil
+	if observe != nil && rules != nil && d.authAbuse != nil {
+		for _, rule := range rules.rules {
+			if rule.Rule == "" && slices.Contains(authCategories[:], DetectionType(rule.Category)) {
+				// Audit uses separate evidence so it cannot make a request actionable.
+				d.authAudit = d.authAbuse.NewSession()
+				d.authAudit.SetSuppressions(nil)
+				break
+			}
+		}
+	}
+}
+
+func (d *Detector) suppress(entry *types.LogEntry, det Detection, id string) bool {
+	r, ok := d.suppressions.Match(entry, det.Type, id)
+	if ok && d.onSuppressed != nil {
+		d.onSuppressed(entry, det, id, r)
+	}
+	return ok
 }
 func (d *Detector) Detect(entry *types.LogEntry) *Detection {
 	dets := d.DetectAll(entry)
@@ -1097,6 +1134,14 @@ func (d *Detector) DetectAll(entry *types.LogEntry) []Detection {
 		}
 	}
 
+	if d.suppressions != nil {
+		dets = slices.DeleteFunc(dets, func(det Detection) bool { return d.suppress(entry, det, "") })
+		clear(index)
+		for i, det := range dets {
+			index[det.Type] = i
+		}
+	}
+
 	var explanations map[DetectionType]matchEvidence
 	var headers []headerEvidence
 	var appendDetection func(compiledPattern, string, string, int, int)
@@ -1125,7 +1170,7 @@ func (d *Detector) DetectAll(entry *types.LogEntry) []Detection {
 	}
 	appendDetection = func(p compiledPattern, text, source string, start, end int) {
 		idx, exists := index[p.dtype]
-		if exists && p.confidence <= dets[idx].Confidence {
+		if d.onSuppressed == nil && exists && p.confidence <= dets[idx].Confidence {
 			return
 		}
 		techniques := p.techniques
@@ -1140,6 +1185,14 @@ func (d *Detector) DetectAll(entry *types.LogEntry) []Detection {
 			Desc:       p.desc,
 			Confidence: p.confidence,
 			Techniques: techniques,
+		}
+		// Filter before category deduplication so a suppressed high-confidence
+		// signature cannot hide another matching rule in the same category.
+		if d.suppressions != nil && d.suppress(entry, det, p.ruleID) {
+			return
+		}
+		if exists && p.confidence <= dets[idx].Confidence {
+			return
 		}
 		if d.explain != nil {
 			if explanations == nil {
@@ -1243,6 +1296,11 @@ func (d *Detector) DetectAll(entry *types.LogEntry) []Detection {
 	}
 
 	heuristics := d.authAbuse.Observe(entry)
+	if d.authAudit != nil {
+		for _, det := range d.authAudit.Observe(entry) {
+			d.suppress(entry, det, "")
+		}
+	}
 	if d.explain != nil {
 		for _, det := range dets {
 			d.explain(explanations[det.Type].explanation(det, entry, lowerURI, headers))

@@ -18,7 +18,7 @@ func TestLoadAuthAbuseConfig(t *testing.T) {
 	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := loadFile(path)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestCreateDefault(t *testing.T) {
 		t.Errorf("expected perm 0600, got %v", info.Mode().Perm())
 	}
 
-	cfg, err := loadFile(path)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("loadFile failed: %v", err)
 	}
@@ -60,7 +60,7 @@ func TestCreateDefault(t *testing.T) {
 }
 
 func TestLoadFileNotFound(t *testing.T) {
-	_, err := loadFile("/nonexistent/path/config.json")
+	_, err := LoadFile("/nonexistent/path/config.json")
 	if err == nil {
 		t.Error("expected error for nonexistent file, got nil")
 	}
@@ -73,7 +73,7 @@ func TestLoadFileInvalidJSON(t *testing.T) {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
 
-	_, err := loadFile(path)
+	_, err := LoadFile(path)
 	if err == nil {
 		t.Error("expected error for invalid JSON, got nil")
 	}
@@ -106,7 +106,7 @@ func TestLoadLocalConfig(t *testing.T) {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
 
-	cfg, err := loadFile(path)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("loadFile failed: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestLoadLocalConfigWithNamespace(t *testing.T) {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
 
-	cfg, err := loadFile(path)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("loadFile failed: %v", err)
 	}
@@ -297,7 +297,7 @@ func TestConfigLoadWithBlocklist(t *testing.T) {
 	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := loadFile(path)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("loadFile: %v", err)
 	}
