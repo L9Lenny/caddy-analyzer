@@ -5,6 +5,7 @@ on:
     branches: [ main, master, develop ]
   pull_request:
     branches: [ main, master, develop ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,14 +45,21 @@ jobs:
           go-version: '1.25.13'
           cache: true
       - name: Run tests with coverage
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -coverpkg=./... -coverprofile=coverage.out ./...
       - name: Report coverage
         run: go tool cover -func=coverage.out | tail -1
       - name: Enforce coverage threshold
         run: |
+          set -o pipefail
           COV=$(go tool cover -func=coverage.out | tail -1 | awk '{print $NF}' | sed 's/%//')
           echo "Total coverage: ${COV}%"
-          awk -v c="$COV" 'BEGIN { if (c+0 < 55) { print "::error::Coverage " c "% is below 55% threshold"; exit 1 } }'
+          awk -v c="$COV" 'BEGIN { if (c+0 < 80) { print "::error::Coverage " c "% is below 80% threshold"; exit 1 } }'
+      - name: Publish coverage to Coveralls
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          file: coverage.out
+          format: golang
 
   fmt:
     name: Go Fmt

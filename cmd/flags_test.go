@@ -139,6 +139,7 @@ func TestSharedFlagsParsing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Find failed: %v", err)
 	}
+	preserveCommandFlags(t, sub)
 	if err := sub.ParseFlags(args); err != nil {
 		t.Fatalf("ParseFlags failed: %v", err)
 	}

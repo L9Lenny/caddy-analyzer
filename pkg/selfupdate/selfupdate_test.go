@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -577,4 +579,122 @@ func buildZipFixture(t *testing.T, dir string) string {
 
 func runningAsRoot() bool {
 	return os.Geteuid() == 0
+}
+
+func TestRunVerifiesReleaseBeforeReplacingBinary(t *testing.T) {
+	env := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", env)
+	t.Setenv("LOCALAPPDATA", env)
+	t.Setenv("HOME", env)
+	// Force the downloader path. The recording runner never executes the
+	// downloaded fixture; it reports the outcome of signature verification.
+	t.Setenv("PATH", env)
+	ext := ".tar.gz"
+	fixture := buildTarGzFixture(t, env)
+	cosignName := fmt.Sprintf("cosign-%s-%s", runtime.GOOS, runtime.GOARCH)
+	if runtime.GOOS == "windows" {
+		ext = ".zip"
+		fixture = buildZipFixture(t, env)
+		cosignName += ".exe"
+	}
+	archive := "caddy-analyzer_0.11.0_" + runtime.GOOS + "_" + runtime.GOARCH + ext
+	archiveBytes, err := os.ReadFile(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const cosignBytes = "cosign fixture"
+	artifacts := map[string]string{
+		archive:             string(archiveBytes),
+		"checksums.txt":     fmt.Sprintf("%x  %s\n", sha256.Sum256(archiveBytes), archive),
+		"checksums.txt.pem": "certificate fixture",
+		"checksums.txt.sig": "signature fixture",
+	}
+	rel := ghRelease{TagName: "v0.11.0"}
+	for name := range artifacts {
+		rel.Assets = append(rel.Assets, ghAsset{Name: name, BrowserDownloadURL: "https://fixtures.invalid/releases/" + name})
+	}
+	releaseJSON, err := json.Marshal(rel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var payload string
+		switch req.URL.Path {
+		case "/repos/" + DefaultRepo + "/releases/latest":
+			payload = string(releaseJSON)
+		case "/repos/sigstore/cosign/releases/latest":
+			payload = `{"tag_name":"v3.0.0"}`
+		default:
+			switch name := filepath.Base(req.URL.Path); name {
+			case cosignName:
+				payload = cosignBytes
+			case cosignChecksums:
+				payload = fmt.Sprintf("%x  %s\n", sha256.Sum256([]byte(cosignBytes)), cosignName)
+			default:
+				var ok bool
+				payload, ok = artifacts[name]
+				if !ok {
+					return nil, fmt.Errorf("unexpected request %s", req.URL)
+				}
+			}
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(payload))}, nil
+	})}
+	for _, tt := range []struct {
+		name, version, want string
+		wantError           bool
+	}{
+		{"already installed", "v0.11.0", "already running", false},
+		{"downgrade denied", "v0.12.0", "refusing downgrade", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			err := Run(context.Background(), &Options{CurrentVer: tt.version, HTTPClient: client, Stdout: &out})
+			if tt.wantError {
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Fatalf("update returned %v, want %q", err, tt.want)
+				}
+			} else if err != nil || !strings.Contains(out.String(), tt.want) {
+				t.Fatalf("update returned %v, output=%q, want %q", err, &out, tt.want)
+			}
+		})
+	}
+	for _, tt := range []struct {
+		name         string
+		signatureErr error
+		wantBinary   string
+	}{
+		{"rejected signature", errors.New("invalid signature"), "old binary"},
+		{"verified signature", nil, "binary-payload"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			target := filepath.Join(dir, BinaryName(runtime.GOOS))
+			if err := os.WriteFile(target, []byte("old binary"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			runner := &recordingRunner{err: tt.signatureErr}
+			err := Run(context.Background(), &Options{
+				CurrentVer: "v0.10.1", InstallDir: dir, HTTPClient: client,
+				Runner: runner, Stdout: io.Discard, Stderr: io.Discard,
+			})
+			if (err != nil) != (tt.signatureErr != nil) || len(runner.calls) != 1 {
+				t.Fatalf("update returned %v, cosign calls %v", err, runner.calls)
+			}
+			got, err := os.ReadFile(target)
+			if err != nil || string(got) != tt.wantBinary {
+				t.Fatalf("binary = %q, err = %v, want %q", got, err, tt.wantBinary)
+			}
+		})
+	}
+	t.Run("check uses cached release when offline", func(t *testing.T) {
+		var out, diag bytes.Buffer
+		offline := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			return nil, errors.New("offline")
+		})}
+		err := Run(context.Background(), &Options{CurrentVer: "v0.10.1", CheckOnly: true, HTTPClient: offline, Stdout: &out, Stderr: &diag})
+		if err != nil || !strings.Contains(diag.String(), "using cached release info") || !strings.Contains(out.String(), "update available") {
+			t.Fatalf("cached check: out=%q diag=%q err=%v", out.String(), diag.String(), err)
+		}
+	})
 }

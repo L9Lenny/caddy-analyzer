@@ -81,13 +81,10 @@ func TestLoadFileInvalidJSON(t *testing.T) {
 
 func TestLoadReturnsNilWhenNoConfig(t *testing.T) {
 	dir := t.TempDir()
-	localPath := filepath.Join(dir, "caddy-analyzer.json")
-	defPath := filepath.Join(dir, "config", "config.json")
-
-	origLocal := LocalConfigPath()
-	defer func() { _ = os.Symlink(origLocal, origLocal) }()
-	_ = localPath
-	_ = defPath
+	t.Chdir(dir)
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("AppData", dir)
+	t.Setenv("HOME", dir)
 
 	cfg, p, err := Load()
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBarDisabledOnNonTerminal(t *testing.T) {
@@ -113,5 +114,50 @@ func TestBarAbortClearsLine(t *testing.T) {
 	output := bar.w.(*bytes.Buffer).String()
 	if !strings.Contains(output, "\r") {
 		t.Fatalf("expected carriage return in abort output, got %q", output)
+	}
+}
+
+func TestEnabledBarRedrawsAndCapsPercentage(t *testing.T) {
+	var out bytes.Buffer
+	bar := &Bar{w: &out, enabled: true, total: 10, label: "Test"}
+	bar.Add(3)
+	if !strings.Contains(out.String(), "3/10 (30%)") {
+		t.Fatalf("first increment was not shown: %q", out.String())
+	}
+	bar.Add(8)
+	bar.Done()
+	if !strings.HasSuffix(out.String(), "11/10 (100%)\n") {
+		t.Fatalf("final output did not cap the percentage: %q", out.String())
+	}
+}
+
+type spinnerOutput chan string
+
+func (out spinnerOutput) Write(p []byte) (int, error) {
+	select {
+	case out <- string(p):
+	default:
+	}
+	return len(p), nil
+}
+
+func TestSpinnerRedrawsAndStops(t *testing.T) {
+	out := make(spinnerOutput, 1)
+	bar := &Bar{w: out, enabled: true, label: "Waiting", stop: make(chan struct{}), stopped: make(chan struct{})}
+	go bar.animate()
+	t.Cleanup(bar.Abort)
+	select {
+	case draw := <-out:
+		if !strings.Contains(draw, "Waiting") || !strings.Contains(draw, "0 entries") {
+			t.Errorf("unexpected spinner frame: %q", draw)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("spinner did not draw")
+	}
+	bar.Abort()
+	select {
+	case <-bar.stopped:
+	default:
+		t.Fatal("Abort did not stop the spinner")
 	}
 }
