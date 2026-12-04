@@ -362,5 +362,5 @@ func (d *AuthAbuseDetector) detection(i int, key authKey) *Detection {
 	}
 	slices.Sort(codes)
 	desc := fmt.Sprintf("Suspected %s: %d failures on %s%s in %s; %d IPs, %d User-Agents; status codes %v", dt, counts.count, key.host, key.path, window.duration, len(counts.ips), len(counts.uas), codes)
-	return &Detection{Type: dt, IP: ip, URI: key.path, Desc: desc, Confidence: 7, Techniques: detectionTechniques[dt]}
+	return &Detection{Type: dt, IP: ip, URI: key.path, Desc: desc, Confidence: 7, Techniques: slices.Clone(detectionTechniques[dt])}
 }

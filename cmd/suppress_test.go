@@ -3,6 +3,9 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -95,6 +98,32 @@ func TestSuppressionCLIAndReports(t *testing.T) {
 		err := executeReportCommand(t, log, "--detect", "--show-suppressed", "--format", "loki", "--remote-url", "http://127.0.0.1:1")
 		if err == nil || !strings.Contains(err.Error(), "only available for local reports") {
 			t.Fatalf("got %v, want local-report error", err)
+		}
+	})
+	t.Run("remote report excludes suppressed detections", func(t *testing.T) {
+		bodies := make(chan string, 1)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, "unreadable report", http.StatusBadRequest)
+				return
+			}
+			bodies <- string(body)
+			_, _ = io.WriteString(w, `{"errors": false}`)
+		}))
+		defer server.Close()
+		if err := executeReportCommand(t, append(append([]string{}, flags...), log,
+			"--detect", "--format", "elasticsearch", "--remote-url", server.URL, "--remote-retries", "0")...); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case body := <-bodies:
+			if !strings.Contains(body, `"total_requests":1`) || strings.Contains(body, "suspicious") ||
+				strings.Contains(body, "suppressed") || strings.Contains(body, "known preview") {
+				t.Fatalf("unexpected exported body: %s", body)
+			}
+		default:
+			t.Fatal("no remote report was sent")
 		}
 	})
 }

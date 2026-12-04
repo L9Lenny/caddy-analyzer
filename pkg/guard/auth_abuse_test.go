@@ -153,4 +153,13 @@ func TestGuardSuppressesDetectionWithoutAllowlistingTheSource(t *testing.T) {
 	if g.IsBlocked("192.0.2.1") || !g.IsBlocked("192.0.2.2") || !g.IsBlocked("203.0.113.1") {
 		t.Fatal("Guard did not preserve the path and CIDR scope after its window reset")
 	}
+
+	t.Run("independent rate limit", func(t *testing.T) {
+		g := New(Config{Window: time.Minute, Limit: 1, DetectionConfidence: 8,
+			CustomPatterns: custom, Suppressions: policy, Blocker: newFakeBlocker()})
+		g.Evaluate(caddyLine("192.0.2.3", "/internal/preview", "GET", 200))
+		if got := g.Tick(t.Context()); len(got) != 1 || got[0].Why != "1 requests" {
+			t.Fatalf("exception disabled the independent request limit: %v", got)
+		}
+	})
 }
