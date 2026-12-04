@@ -74,7 +74,10 @@ var tailDetectLabels = map[analysis.DetectionType]string{
 	analysis.DetUARotation:         "UARot",
 }
 
-var tailDetect bool
+var (
+	tailDetect   bool
+	tailShowHost bool
+)
 
 var tailCmd = &cobra.Command{
 	Use:          "tail [source...]",
@@ -86,6 +89,7 @@ var tailCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(tailCmd)
 	tailCmd.Flags().BoolVarP(&tailDetect, "detect", "d", false, "Highlight suspicious entries inline (SQLi, XSS, scanners, etc.)")
+	tailCmd.Flags().BoolVar(&tailShowHost, "show-host", false, "Show the request Host header on each access log line")
 }
 
 func runTail(cmd *cobra.Command, args []string) error {
@@ -133,7 +137,7 @@ func runTail(cmd *cobra.Command, args []string) error {
 			if !analysis.MatchEntry(e, filters) {
 				continue
 			}
-			if err := printColorizedLog(e, det); err != nil {
+			if err := printColorizedLog(e, det, tailShowHost); err != nil {
 				break
 			}
 		case *types.OperationalEntry:
@@ -148,12 +152,20 @@ func runTail(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func printColorizedLog(e *types.LogEntry, det *analysis.Detector) error {
+func printColorizedLog(e *types.LogEntry, det *analysis.Detector, showHost bool) error {
 	timeStr := styleTailDim.Render(e.Timestamp.Format(time.DateTime))
 	statusStr := formatStatus(e.Status)
 	methodStr := lipgloss.NewStyle().Bold(true).Render(e.Method)
 	pathStr := e.Path()
 	ipStr := e.RemoteIP
+	hostInfo := ""
+	if showHost && e.Host != "" {
+		host := e.Host
+		if flagDefang {
+			host = strings.ReplaceAll(host, ".", "[.]")
+		}
+		hostInfo = fmt.Sprintf("  host=%q", host)
+	}
 	if flagDefang {
 		pathStr = output.Defang(pathStr)
 		ipStr = output.Defang(ipStr)
@@ -223,8 +235,8 @@ func printColorizedLog(e *types.LogEntry, det *analysis.Detector) error {
 		}
 	}
 
-	_, err := fmt.Printf("%s  %s  %s %s  (%s, %s) - %s%s%s%s\n",
-		timeStr, statusStr, methodStr, pathStr, sizeStr, durStr, ipStyled, geoInfo, uaInfo, threatSuffix)
+	_, err := fmt.Printf("%s  %s  %s %s%s  (%s, %s) - %s%s%s%s\n",
+		timeStr, statusStr, methodStr, pathStr, hostInfo, sizeStr, durStr, ipStyled, geoInfo, uaInfo, threatSuffix)
 	return err
 }
 
