@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../it/reference/cli.html">Riferimento</a><span class="sep">/</span><span>Riferimento CLI</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · aggiornata <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · aggiornata <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <div class="cli-heading"><div><div class="hero-badge">Interfaccia a riga di comando</div><h1>Riferimento CLI</h1></div></div>
 <p>Punto di ingresso: <code>caddy-analyze [flags] [source...]</code> — le sorgenti sono risolte tramite <a href="../sources.html">Sorgenti log</a> o <a href="../guide/configuration.html">caddy-analyzer.json</a>. Di seguito: ogni flag, il suo ambito e se interagisce con il sistema.</p>
 <div class="callout callout-info"><div class="callout-label">Guida operativa</div>Per spiegazioni passo passo, casi d'uso e flag propri di ogni sottocomando, consulta <a href="commands.html">Tutti i comandi</a>.</div>
@@ -83,7 +83,7 @@
 <h2 id="global">Flag globali — ambito e root</h2>
 <p><span class="pill pill-all">tutti</span> = persistente in ogni sottocomando. <span class="pill pill-root">solo root</span> = solo nel comando radice (non in <code>tail</code> ecc.). Nessun flag richiede di per sé root; i sottocomandi <code>guard</code>/<code>block</code>/<code>unban</code> sì (consulta le rispettive pagine).</p>
 
-<h3>Persistenti — tutti i sottocomandi</h3>
+<h3 id="persistenti-tutti-i-sottocomandi">Persistenti — tutti i sottocomandi</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Flag</th><th>Breve</th><th>Predefinito</th><th>Ambito</th><th>Descrizione</th></tr></thead>
 <tbody>
@@ -124,6 +124,7 @@
 <tr><td><code>--against</code></td><td></td><td></td><td><span class="pill pill-all">tutti</span></td><td>Confronta con un file baseline JSON</td></tr>
 <tr><td><code>--threshold</code></td><td></td><td>20</td><td><span class="pill pill-all">tutti</span></td><td>Soglia percentuale di regressione</td></tr>
 <tr><td><code>--custom-patterns</code></td><td></td><td></td><td><span class="pill pill-all">tutti</span></td><td>Carica JSON di pattern validati; ripetibile</td></tr>
+<tr><td><code>--suppression-file</code></td><td></td><td></td><td><span class="pill pill-all">tutti</span></td><td>Aggiunge eccezioni da un file YAML o JSON</td></tr>
 <tr><td><code>--remote-url</code></td><td></td><td></td><td><span class="pill pill-all">tutti</span></td><td>Endpoint bulk Elasticsearch/OpenSearch o Loki</td></tr>
 <tr><td><code>--remote-index</code></td><td></td><td>caddy-analyzer</td><td><span class="pill pill-all">tutti</span></td><td>Indice Elasticsearch/OpenSearch</td></tr>
 <tr><td><code>--remote-user/password/token</code></td><td></td><td></td><td><span class="pill pill-all">tutti</span></td><td>Autenticazione remota Basic o Bearer</td></tr>
@@ -131,7 +132,7 @@
 </tbody>
 </table></div>
 
-<h3>Solo root</h3>
+<h3 id="solo-root">Solo root</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Flag</th><th>Breve</th><th>Ambito</th><th>Descrizione</th></tr></thead>
 <tbody>
@@ -140,6 +141,8 @@
 <tr><td><code>--watch</code></td><td><code>-w</code></td><td><span class="pill pill-root">solo root</span></td><td>Dashboard TUI live (9 schede, inclusa Domini principali)</td></tr>
 <tr><td><code>--detect</code></td><td><code>-d</code></td><td><span class="pill pill-root">solo root</span></td><td>Rilevamento minacce in 26 categorie</td></tr>
 <tr><td><code>--version</code></td><td><code>-v</code></td><td><span class="pill pill-root">solo root</span></td><td>Stampa la versione ed esce</td></tr>
+<tr><td><code>--explain</code></td><td></td><td><span class="pill pill-root">solo root</span></td><td>Spiega su stderr i rilevamenti di un'analisi singola con <code>--detect</code></td></tr>
+<tr><td><code>--show-suppressed</code></td><td></td><td><span class="pill pill-root">solo root</span></td><td>Mostra i rilevamenti esclusi nei report locali con <code>--detect</code></td></tr>
 </tbody>
 </table></div>
 
@@ -151,7 +154,9 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Comando</th><th>Ambito</th><th>Descrizione</th></tr></thead>
 <tbody>
-<tr><td><code>tail</code></td><td><span class="pill pill-readonly">sola lettura</span></td><td>Trasmette e colora (locale <code>--detect</code>)</td></tr>
+<tr><td><a href="commands.html#tail"><code>tail</code></a></td><td><span class="pill pill-readonly">sola lettura</span></td><td>Trasmette e colora (flag locali <code>--detect</code> e <code>--show-host</code>)</td></tr>
+<tr><td><a href="commands.html#suppress"><code>suppress</code></a></td><td><span class="pill pill-readonly">sola lettura</span></td><td>Elenca, prova e valida le eccezioni di rilevamento</td></tr>
+<tr><td><code>rules test</code></td><td><span class="pill pill-readonly">sola lettura</span></td><td>Ispeziona firme e identificativi delle regole in locale</td></tr>
 <tr><td><code>top</code></td><td><span class="pill pill-readonly">sola lettura</span></td><td>Ispettore classificato (10 dimensioni)</td></tr>
 <tr><td><code>diff</code></td><td><span class="pill pill-readonly">sola lettura</span></td><td>Confronta due log</td></tr>
 <tr><td><code>baseline</code></td><td>scrive un file</td><td>Salva baseline di analisi versionate</td></tr>
@@ -174,7 +179,7 @@
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#global" class="toc-link">Flag globali — ambito e root</a><a href="#subcommands" class="toc-link">Sottocomandi</a><a href="#guard-self-ip" class="toc-link h3">Flag IP del server specifico di guard</a><a href="#persistenti-tutti-i-sottocomandi" class="toc-link h3">Persistenti — tutti i sottocomandi</a><a href="#solo-root" class="toc-link h3">Solo root</a></nav>
+  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#global" class="toc-link">Flag globali — ambito e root</a><a href="#persistenti-tutti-i-sottocomandi" class="toc-link h3">Persistenti — tutti i sottocomandi</a><a href="#solo-root" class="toc-link h3">Solo root</a><a href="#subcommands" class="toc-link">Sottocomandi</a><a href="#guard-self-ip" class="toc-link h3">Flag IP del server specifico di guard</a></nav>
 </div>
 <script src="../../docs.min.js?v=36"></script>
 </body>

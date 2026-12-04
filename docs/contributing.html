@@ -75,13 +75,13 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Overview</a><span class="sep">/</span><span>Contributing</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · updated <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · updated <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Contributing</h1>
 <p>Read <a href="architecture.html">Architecture</a> first — it shows where parser, guard, enrich and blocklist sit in the data flow. For package signatures, see <a href="reference/api.html">API / Packages</a>.</p>
 
 <h2 id="setup">Setup</h2>
 <pre><code>git clone https://github.com/lenny-ts/caddy-analyzer.git && cd caddy-analyzer
-go version # 1.25+</code></pre>
+go version # 1.25.13+</code></pre>
 
 <h2 id="test-lint">Test &amp; lint — exact commands (as in CI)</h2>
 <pre><code># full suite (what CI runs)
@@ -104,7 +104,7 @@ gosec -exclude G204,G302,G304,G401,G501,G505 ./...
 # gitleaks (secrets)
 gitleaks detect --source .</code></pre>
 
-<h3>Test only the module you touched</h3>
+<h3 id="test-only-the-module-you-touched">Test only the module you touched</h3>
 <p>Faster feedback — run the package, not the whole suite:</p>
 <pre><code>go test -race ./pkg/analysis -run TestDetector -count=1
 go test -race ./pkg/guard -run TestGuard -count=1
@@ -148,7 +148,7 @@ Update blocklist cache TTL handling</code></pre>
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#setup" class="toc-link">Setup</a><a href="#test-lint" class="toc-link">Test &amp;amp; lint — exact commands (as in CI)</a><a href="#where" class="toc-link">Where to add things</a><a href="#commit" class="toc-link">Commit convention</a><a href="#pr" class="toc-link">PR checklist</a><a href="#test-only-the-module-you-touched" class="toc-link h3">Test only the module you touched</a></nav>
+  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#setup" class="toc-link">Setup</a><a href="#test-lint" class="toc-link">Test &amp;amp; lint — exact commands (as in CI)</a><a href="#test-only-the-module-you-touched" class="toc-link h3">Test only the module you touched</a><a href="#where" class="toc-link">Where to add things</a><a href="#commit" class="toc-link">Commit convention</a><a href="#pr" class="toc-link">PR checklist</a></nav>
 </div>
 <script src="docs.min.js?v=36"></script>
 </body>

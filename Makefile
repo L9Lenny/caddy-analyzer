@@ -58,4 +58,5 @@ lint:
 clean:
 	rm -f $(BIN)
 
-.PHONY: help build run install completion test lint clean
+# Let Go's build cache handle incremental builds instead of reusing an old binary.
+.PHONY: $(BIN) help build run install completion test lint clean

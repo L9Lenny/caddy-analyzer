@@ -11,7 +11,7 @@
 <tr><td><code>~/.config/caddy-analyzer/config.json</code></td><td>Global (XDG)</td></tr>
 </tbody>
 </table></div>
-<p><code>~/.config</code> follows <code>XDG_CONFIG_HOME</code> if set, else <code>os.UserConfigDir()</code>. Dirs are created <code>0750</code>, files <code>0600</code>.</p>
+<p>Global configuration uses <code>$XDG_CONFIG_HOME/caddy-analyzer/config.json</code> when set, otherwise <code>~/.config/caddy-analyzer/config.json</code>. Dirs are created <code>0750</code>, files <code>0600</code>. A malformed local file stops normal startup rather than falling back to the global file.</p>
 
 <h2 id="schema">Schema</h2>
 <pre><code>{
@@ -28,6 +28,17 @@
     "iptables_timeout": "10s"
   }
 }</code></pre>
+
+<h2 id="suppressions">Detection exceptions</h2>
+<p>Add a <code>suppress</code> array to the active JSON config, or append rules from a standalone YAML or JSON file with <code>--suppression-file</code>. The first matching exception supplies the audit reason.</p>
+<pre><code>suppress:
+  - category: scanner
+    host: api.example.com
+    path: /internal/search/*
+    ip: 192.0.2.0/24
+    reason: approved internal automation</code></pre>
+<p>Select a <code>category</code> or a <code>rule</code> ID from <code>rules test</code> or <code>--detect --explain</code>. All configured filters must match: <code>host</code> is exact and ignores the port; <code>path</code> is a case-sensitive glob over the raw path without its query (<code>*</code> does not cross a slash); <code>ip</code> accepts an address or CIDR; <code>method</code>, <code>user_agent</code> and <code>status</code> match exact values. Use <code>global: true</code> to omit request filters. Unknown rule IDs and invalid filters stop startup.</p>
+<p>See <a href="../reference/commands.html#suppress">suppression commands</a> for validation, testing and local audit output.</p>
 
 <h2 id="manage">Manage it</h2>
 <pre><code>caddy-analyze config                    # show active file + source

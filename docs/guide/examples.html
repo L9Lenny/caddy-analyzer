@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../guide/configuration.html">Guide</a><span class="sep">/</span><span>Examples</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · updated <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · updated <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Examples</h1>
 <p>Real tasks, copy-paste. Replace <code>testdata/sample.log</code> with your source — <a href="../sources.html">Log Sources</a>.</p>
 
@@ -104,7 +104,8 @@ caddy-analyze --exclude-country CN,RU --from 7d /var/log/caddy/access.log -f htm
 caddy-analyze --detect --country US -f json -o suspicious.json testdata/sample.log
 caddy-analyze --detect -f html -o sec.html testdata/large.log && open sec.html
 # live
-caddy-analyze tail docker://caddy --detect</code></pre>
+caddy-analyze tail docker://caddy --detect
+caddy-analyze tail --detect --show-host /var/log/caddy/*.log</code></pre>
 <p>Every hit is MITRE-tagged; export Sigma: <code>caddy-analyze export-sigma rules.yml</code> (see <a href="../reference/security-detection.html">Detection</a>).</p>
 
 <h2 id="perf">Slow endpoints</h2>

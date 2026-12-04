@@ -47,6 +47,7 @@
 <tr><td><code>--against</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Compare with a baseline JSON file</td></tr>
 <tr><td><code>--threshold</code></td><td></td><td>20</td><td><span class="pill pill-all">all</span></td><td>Regression threshold percentage</td></tr>
 <tr><td><code>--custom-patterns</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Load validated custom detection JSON; repeatable</td></tr>
+<tr><td><code>--suppression-file</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Append exceptions from a YAML or JSON file</td></tr>
 <tr><td><code>--remote-url</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Elasticsearch/OpenSearch bulk or Loki endpoint</td></tr>
 <tr><td><code>--remote-index</code></td><td></td><td>caddy-analyzer</td><td><span class="pill pill-all">all</span></td><td>Elasticsearch/OpenSearch index</td></tr>
 <tr><td><code>--remote-user/password/token</code></td><td></td><td></td><td><span class="pill pill-all">all</span></td><td>Remote Basic or Bearer authentication</td></tr>
@@ -63,6 +64,8 @@
 <tr><td><code>--watch</code></td><td><code>-w</code></td><td><span class="pill pill-root">root only</span></td><td>Live TUI dashboard (9 tabs, including Top Domains)</td></tr>
 <tr><td><code>--detect</code></td><td><code>-d</code></td><td><span class="pill pill-root">root only</span></td><td>26-category threat detection</td></tr>
 <tr><td><code>--version</code></td><td><code>-v</code></td><td><span class="pill pill-root">root only</span></td><td>Print version and exit</td></tr>
+<tr><td><code>--explain</code></td><td></td><td><span class="pill pill-root">root only</span></td><td>Explain one-shot <code>--detect</code> matches on stderr</td></tr>
+<tr><td><code>--show-suppressed</code></td><td></td><td><span class="pill pill-root">root only</span></td><td>Include excluded detections in local <code>--detect</code> reports</td></tr>
 </tbody>
 </table></div>
 
@@ -72,7 +75,9 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Command</th><th>Scope</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>tail</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Stream and colorize (local <code>--detect</code>)</td></tr>
+<tr><td><a href="commands.html#tail"><code>tail</code></a></td><td><span class="pill pill-readonly">read-only</span></td><td>Stream and colorize (local <code>--detect</code> and <code>--show-host</code>)</td></tr>
+<tr><td><a href="commands.html#suppress"><code>suppress</code></a></td><td><span class="pill pill-readonly">read-only</span></td><td>List, test and validate detection exceptions</td></tr>
+<tr><td><code>rules test</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Inspect signature matches and rule IDs locally</td></tr>
 <tr><td><code>top</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Ranked inspector (10 dimensions)</td></tr>
 <tr><td><code>diff</code></td><td><span class="pill pill-readonly">read-only</span></td><td>Compare two logs</td></tr>
 <tr><td><code>baseline</code></td><td>writes file</td><td>Save versioned analysis baselines</td></tr>

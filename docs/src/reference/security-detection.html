@@ -2,6 +2,11 @@
 <h1>MITRE, Sigma &amp; Evasion</h1>
 <p>How detections are tagged, exported, and why simple encodings do not bypass them. For the 26 rows with confidence/description/example, see <a href="security-categories.html">Categories</a>.</p>
 
+<h2 id="rule-explanations">Inspect a rule match</h2>
+<pre><code>caddy-analyze rules test /health
+caddy-analyze --detect --explain --no-auto-download access.log</code></pre>
+<p>Explanations include the signature ID, matched field and text, normalization, and confidence. One-shot analysis writes explanations to stderr. Authorization and cookie matches are redacted; other request data may still appear. Use the rule ID in a <a href="../guide/configuration.html#suppressions">scoped detection exception</a> when a legitimate request triggers the rule.</p>
+
 <h2 id="mitre">MITRE ATT&amp;CK mapping — verified IDs</h2>
 <p>IDs from <code>pkg/analysis/detectionTechniques</code>, verified against ATT&amp;CK. The mapping is used for Sigma export; current JSON and HTML report records do not include a <code>techniques</code> array.</p>
 <div class="table-wrap"><table>

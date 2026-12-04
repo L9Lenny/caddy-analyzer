@@ -25,7 +25,7 @@
 
 ## Security Detection Engine
 
-Scans every Caddy v2 request against **26 attack categories** using a dual-pass pattern engine — first on the URL-unescaped URI, second on the raw URI to catch multibyte and double-encoded bypass attempts. Every detection is tagged with MITRE ATT&CK technique IDs. Suspicious requests are grouped by offending IP and surfaced in all output formats. Detections can be exported as Sigma rules for SIEM import.
+Enable `--detect` to scan Caddy v2 access logs for **26 attack categories**. The dual-pass engine checks the URL-decoded and raw URI. Reports group suspicious requests by source IP; use `--explain` to inspect available MITRE ATT&CK IDs, or `export-sigma` to export built-in signature categories for SIEM import.
 
 | Category | Covers | Example Patterns |
 |---|---|---|
@@ -171,7 +171,7 @@ caddy-analyze --watch
 # Manage blocklist feeds (9 defaults: Spamhaus, FireHOL, CINS, Tor, ET, AbuseIPDB, NetAPI)
 caddy-analyze blocklist refresh
 caddy-analyze blocklist list
-caddy-analyze blocklist init --no-default-blocklists --blocklist-config mylist.txt
+caddy-analyze blocklist init --no-default-blocklists --blocklist-config mylist.json
 
 # Real-time guard with blocklist + country-block
 sudo caddy-analyze guard --country-block CN,RU,IR docker://my-caddy
@@ -228,7 +228,7 @@ Caddy v2 uses a **structured JSON log format** that differs from the Common/Comb
 | **TUI Dashboard** | 9-tab Bubbletea/Lipgloss interface with live streaming, security alerts, top IPs/paths/domains, GeoIP country/ASN, and operational (non-HTTP) events |
 | **HTML Reports** | Standalone dark-mode single-file HTML reports for sharing with your team |
 | **Data Sources** | Local files, stdin, Docker (`docker://`), Kubernetes (`k8s://`), systemd journalctl (`journalctl://`) |
-| **Filtering** | Entry-level filters auto-switch to color-coded log listings. Supports CIDR, status classes, methods, path globs, and GeoIP country/ASN |
+| **Filtering** | Supports CIDR, status classes, methods, path globs, and GeoIP country/ASN. In one-shot analysis, entry filters switch plain `table` output on stdout to a listing when `--detect` is off |
 | **Performance** | `--workers N` parallelizes parsing while preserving input order for stateful detection and aggregation. `0` uses the available CPU count |
 
 ---
@@ -306,17 +306,13 @@ Use `tail --show-host` to show the request's `Host` header (including its port w
 
 ## Progress Bar
 
-When analyzing files on a TTY, a determinate progress bar is shown:
-
-```
-[████████████░░░░░░░░] 5000/10000 (50%) caddy_access.log
-```
-
-Active on `caddy-analyze` (offline mode), `top`, and `diff` (per-file with filename label). Auto-disabled when stderr is redirected to a pipe or file. For non-file sources (stdin, `docker://`, `k8s://`, `journalctl://`) an indeterminate spinner is shown instead. Pre-scan overhead is <3%.
+When stderr is a terminal, one-shot analysis shows a percentage when it can count the input lines in advance. Streaming sources, `top`, and `diff` use a spinner. Redirecting stderr to a file or pipe disables progress output.
 
 ---
 
 ## Installation
+
+Go **1.25.13 or newer** is required for `go install` or building from source. Prebuilt binaries and Docker images do not require a local Go toolchain.
 
 ```bash
 # Linux / macOS
@@ -339,7 +335,7 @@ Once installed, self-update with signature verification (cosign keyless + SHA256
 ```bash
 caddy-analyze update                     # install the latest verified release
 caddy-analyze update --check             # report availability only
-caddy-analyze update --version v0.10.1   # pin an exact release
+caddy-analyze update --version v0.11.0   # pin an exact release
 sudo caddy-analyze update                # when the binary is in a root-owned path
 ```
 
@@ -447,14 +443,18 @@ Subcommands:
   tail                         Stream and colorize logs in real time
   top <dimension>              Top-N metric inspector (path, ip, ua, status, method, host, bandwidth, country, city, asn)
   diff <baseline> <target>     Compare two log files
+  baseline save                Save a versioned analysis baseline
+  doctor                       Diagnose installation and runtime problems
+  rules test                   Inspect detection rule matches
+  suppress                     List, test, or validate detection exceptions
   guard                        Auto-block malicious IPs via iptables
   blocklist <action>           Manage blocklist feeds (refresh, list, config, init)
   export-sigma                 Export detection rules as Sigma YAML (23 rules, MITRE ATT&CK tagged)
   config                       Manage default log source configuration
   block <ip...>                Manually block IP via iptables (--audit-log)
   unban <ip...>               Remove IP block from iptables (--all, --list, --audit-log)
-   whitelist                   Manage the never-block list (--add, --remove, --list, --init)
-   update                      Download and install a verified release
+  whitelist                    Manage the never-block list (--add, --remove, --list, --init)
+  update                       Download and install a verified release
 ```
 </details>
 
@@ -470,6 +470,10 @@ returned as a command error.
 | Flag | Short | Default | Description |
 |---|---|---|---|
 | `--detect` | `-d` | `false` | Enable security threat detection |
+| `--explain` | | `false` | Explain one-shot detection matches on stderr (requires `--detect`) |
+| `--show-suppressed` | | `false` | Include suppression audit details in local `--detect` reports |
+| `--suppression-file` | | `""` | Append detection exceptions from a standalone YAML or JSON file |
+| `--show-host` | | `false` | Show the logged request's `Host` header (`tail` only) |
 | `--format` | `-f` | `table` | Output format: `table`, `json`, `csv`, `html`, `elasticsearch`, `opensearch`, `loki` |
 | `--output` | `-o` | `""` | Write report to file |
 | `--remote-url` | | `""` | HTTP endpoint for Elasticsearch/OpenSearch bulk or Loki push |
@@ -486,7 +490,7 @@ returned as a command error.
 | `--from` | | `""` | Time filter start (RFC3339 or relative: `5m`, `1h`, `2d`) |
 | `--to` | | `""` | Time filter end (RFC3339) |
 | `--interval` | `-i` | `""` | Periodic aggregation |
-| `--follow` | `-F` | `false` | Stream and report every 5 seconds |
+| `--follow` | `-F` | `false` | Emit a report on the next entry after about 5 seconds; no report is emitted while idle |
 | `--slow` | | `""` | Filter requests slower than duration |
 | `--ip` | | `""` | Filter by client IP or CIDR subnet |
 | `--exclude-ip` | | `""` | Exclude IP or CIDR subnet |
@@ -553,28 +557,17 @@ returned as a command error.
 
 ## Performance
 
-Benchmarks run on a single core with synthetic Caddy v2 JSON logs (10% attack traffic, 8 source IPs, mixed paths):
+The detector normalizes input once, checks relevant markers before running eligible regular expressions, and uses substring matching for literal-only signatures. It tracks up to 100,000 client IPs by default; the GeoIP cache defaults to 50,000 entries.
 
-| Log size | `--detect` | Parse only | RAM |
-|----------|-----------|------------|-----|
-| 1.5K lines (real) | 0.6s | <0.1s | 21 MB |
-| 10K lines | 1.5s | 0.2s | 25 MB |
-| 100K lines | 14.3s | 1.4s | 53 MB |
-| 1M lines | 2m29s | ~14s | 138 MB |
+Run the repository benchmarks on your own hardware:
 
-Throughput: ~7,000 lines/sec with `--detect`, ~70,000 lines/sec parse-only. Memory scales linearly (~1.3 KB/line with detection, ~0.16 KB/line parse-only).
-
-The detection engine uses three optimizations to achieve this throughput:
-
-1. **Case-fold elimination** — Regex patterns are compiled with lowercased literals (including `OpCharClass` ranges) and matched against lowercased source, eliminating `unicode.SimpleFold` overhead (~8% CPU).
-2. **Per-source marker triage** — Before running regexes, a fast `strings.Contains` check verifies whether any attack marker (literal extracted from the regex) is present in the source. Markers are split by source type (URI, User-Agent, Authorization) to avoid cross-source false positives. For benign traffic (~90%), this skips nearly all regex evaluations.
-3. **Literal fast path** — Patterns that are pure literal alternations (e.g. WordPress probes, scanner UAs) use `strings.Contains` directly instead of the regex engine (~100x faster per pattern).
-
-Memory is bounded by LRU IP eviction (100K cap, configurable via `Detector.SetIPCap`) and per-IP path caps (1K paths). The enrich cache is bounded to 10K entries with TTL eviction.
+```bash
+go test -run '^$' -bench . -benchmem ./pkg/parser ./pkg/analysis
+```
 
 ## Sample Logs & Test Fixtures
 
-The repo ships two ready-to-use Caddy v2 JSONL fixtures under `testdata/`, generated by `testdata/generate.py`. They let you try every command — including the full 26-category detection engine — without needing a live Caddy server or real traffic. All client IPs use **TEST-NET** ranges (RFC 5737), so nothing in these logs points at a real host: `192.0.2.0/24` and `203.0.113.0/24` are benign clients, `198.51.100.0/24` are attackers.
+The repository includes two Caddy v2 JSONL fixtures for trying detection, reports, and comparisons without a running Caddy server. Their client IPs use **TEST-NET** ranges (RFC 5737): `192.0.2.0/24` and `203.0.113.0/24` represent benign clients, and `198.51.100.0/24` represents simulated attackers.
 
 | File | Lines | Size | Purpose |
 |---|---|---|---|
@@ -588,12 +581,12 @@ The repo ships two ready-to-use Caddy v2 JSONL fixtures under `testdata/`, gener
 caddy-analyze --detect testdata/sample.log
 
 # Inline-detect view on the curated sample (colorized stream)
-caddy-analyze tail -d testdata/sample.log
+caddy-analyze tail -d - < testdata/sample.log
 
 # JSON output of detections, keyed by IP
 caddy-analyze --detect -f json testdata/sample.log
 
-# Performance / scale demo: ~5,200 req/s with detection enabled
+# Larger fixture with detection enabled
 caddy-analyze --detect testdata/large.log
 
 # Standalone HTML report from the curated fixture

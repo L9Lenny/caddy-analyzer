@@ -75,7 +75,7 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Overview</a><span class="sep">/</span><span>Log Sources</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · updated <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · updated <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>Log Sources</h1>
 <p>Every command accepts one or more sources. If you pass none, the tool tries <code>caddy-analyzer.json</code> → pipe → auto-discovery. Below: how to connect to <em>each</em> source and what permission that source needs. For tool configuration (config file, tuning, env), see <a href="guide/configuration.html">Guide → Configuration</a>.</p>
 
@@ -96,7 +96,7 @@ sudo usermod -aG caddy $USER</code></pre>
 <pre><code>cat /var/log/caddy/access.log | caddy-analyze -
 zcat /var/log/caddy/access.log.*.gz | caddy-analyze - --detect -f json -o out.json
 ssh app@prod "cat /var/log/caddy/access.log" | caddy-analyze - -t 25</code></pre>
-<h3>Permissions for stdin</h3>
+<h3 id="permissions-for-stdin">Permissions for stdin</h3>
 <p>None on the local side. Remote side needs read as above, plus SSH access. Stdin is also auto-detected when data is piped and no source arg is given.</p>
 
 <h2 id="docker">Docker — <code>docker://&lt;name|id&gt;</code></h2>
@@ -105,7 +105,7 @@ caddy-analyze docker://a3f9c1e2d4b5
 caddy-analyze tail docker://caddy          # live
 caddy-analyze --follow docker://caddy      # same via root flag</code></pre>
 <p>Streams with <code>docker logs -f &lt;container&gt;</code> in an interactive terminal; non-interactive reads add <code>--tail=all</code>. Both merge stdout and stderr.</p>
-<h3>Permissions for Docker</h3>
+<h3 id="permissions-for-docker">Permissions for Docker</h3>
 <pre><code># docker.sock is root:docker 0660 by default
 sudo usermod -aG docker $USER  # re-login
 # or
@@ -119,7 +119,7 @@ sudo caddy-analyze guard --firewall-backend hybrid docker://caddy</code></pre>
 caddy-analyze k8s://caddy-7d9f8c9d4-abc12 -n production
 caddy-analyze tail k8s://caddy-7d9f8c9d4-abc12 -n prod --detect</code></pre>
 <p>Reads via <code>kubectl logs --tail=-1 --follow -n &lt;ns&gt; &lt;pod&gt;</code> using your active <code>kubectl</code> context.</p>
-<h3>Permissions for Kubernetes</h3>
+<h3 id="permissions-for-kubernetes">Permissions for Kubernetes</h3>
 <pre><code>kubectl auth can-i get pods/log -n production  # should be yes
 kubectl config current-context
 kubectl get pods -n production | grep caddy</code></pre>
@@ -130,7 +130,7 @@ kubectl get pods -n production | grep caddy</code></pre>
 caddy-analyze tail journalctl://caddy.service
 caddy-analyze journalctl://caddy.service --follow</code></pre>
 <p>Reads via <code>journalctl -u &lt;unit&gt; --output=cat [--follow]</code>.</p>
-<h3>Permissions for journalctl</h3>
+<h3 id="permissions-for-journalctl">Permissions for journalctl</h3>
 <pre><code>sudo usermod -aG systemd-journal $USER  # re-login
 # or
 sudo caddy-analyze journalctl://caddy.service</code></pre>
@@ -165,7 +165,7 @@ caddy-analyze diff testdata/sample.log testdata/large.log</code></pre>
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#file" class="toc-link">File &amp;amp; glob</a><a href="#permissions" class="toc-link h3">Permissions for files</a><a href="#stdin" class="toc-link">Stdin — -</a><a href="#docker" class="toc-link">Docker — docker://&amp;lt;name|id&amp;gt;</a><a href="#k8s" class="toc-link">Kubernetes — k8s://&amp;lt;pod&amp;gt;</a><a href="#journalctl" class="toc-link">journalctl — journalctl://&amp;lt;unit&amp;gt;</a><a href="#auto-discovery" class="toc-link">Auto-discovery (no source arg)</a><a href="#fixtures" class="toc-link">Fixtures — try without a server</a><a href="#permissions-for-stdin" class="toc-link h3">Permissions for stdin</a><a href="#permissions-for-docker" class="toc-link h3">Permissions for Docker</a><a href="#permissions-for-kubernetes" class="toc-link h3">Permissions for Kubernetes</a><a href="#permissions-for-journalctl" class="toc-link h3">Permissions for journalctl</a></nav>
+  <nav class="doc-toc" aria-label="On this page"><div class="toc-label">On this page</div><a href="#file" class="toc-link">File &amp;amp; glob</a><a href="#permissions" class="toc-link h3">Permissions for files</a><a href="#stdin" class="toc-link">Stdin — -</a><a href="#permissions-for-stdin" class="toc-link h3">Permissions for stdin</a><a href="#docker" class="toc-link">Docker — docker://&amp;lt;name|id&amp;gt;</a><a href="#permissions-for-docker" class="toc-link h3">Permissions for Docker</a><a href="#k8s" class="toc-link">Kubernetes — k8s://&amp;lt;pod&amp;gt;</a><a href="#permissions-for-kubernetes" class="toc-link h3">Permissions for Kubernetes</a><a href="#journalctl" class="toc-link">journalctl — journalctl://&amp;lt;unit&amp;gt;</a><a href="#permissions-for-journalctl" class="toc-link h3">Permissions for journalctl</a><a href="#auto-discovery" class="toc-link">Auto-discovery (no source arg)</a><a href="#fixtures" class="toc-link">Fixtures — try without a server</a></nav>
 </div>
 <script src="docs.min.js?v=36"></script>
 </body>

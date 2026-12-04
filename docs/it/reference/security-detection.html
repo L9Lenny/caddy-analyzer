@@ -75,9 +75,14 @@
   <main class="wrap" id="main">
     <div class="doc-content">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../it/reference/cli.html">Riferimento</a><span class="sep">/</span><span>Rilevamento</span></nav>
-      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.10.1</a> · aggiornata <time datetime="2026-11-21">2026-11-21</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
+      <div class="page-meta"><a href="https://github.com/lenny-ts/caddy-analyzer/releases">v0.11.0</a> · aggiornata <time datetime="2026-12-04">2026-12-04</time> · <a href="https://github.com/lenny-ts/caddy-analyzer">GitHub</a></div>
       <h1>MITRE, Sigma ed evasione</h1>
 <p>Come i rilevamenti vengono etichettati, esportati e perché le semplici codifiche non li aggirano. Per le 26 righe con confidenza/descrizione/esempio, consulta <a href="security-categories.html">Categorie</a>.</p>
+
+<h2 id="rule-explanations">Ispezionare una corrispondenza</h2>
+<pre><code>caddy-analyze rules test /health
+caddy-analyze --detect --explain --no-auto-download access.log</code></pre>
+<p>Le spiegazioni includono ID della firma, campo e testo corrispondenti, normalizzazione e confidenza. L'analisi singola scrive le spiegazioni su stderr. Authorization e cookie sono oscurati; possono comparire altri dati della richiesta. Usa l'ID della regola in una <a href="../guide/configuration.html#suppressions">eccezione circoscritta</a> quando una richiesta legittima la attiva.</p>
 
 <h2 id="mitre">Mappatura MITRE ATT&amp;CK — ID verificati</h2>
 <p>ID da <code>pkg/analysis/detectionTechniques</code>, verificati rispetto ad ATT&amp;CK. La mappatura è usata per l'export Sigma; i record attuali dei report JSON e HTML non includono un array <code>techniques</code>.</p>
@@ -159,7 +164,7 @@ caddy-analyze export-sigma - | sigma check --rules -  # validate
 
     </div>
   </main>
-  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#mitre" class="toc-link">Mappatura MITRE ATT&amp;amp;CK — ID verificati</a><a href="#sigma" class="toc-link">Esportazione Sigma — 23 su 26</a><a href="#evasion" class="toc-link">Resistenza all'evasione</a></nav>
+  <nav class="doc-toc" aria-label="In questa pagina"><div class="toc-label">In questa pagina</div><a href="#rule-explanations" class="toc-link">Ispezionare una corrispondenza</a><a href="#mitre" class="toc-link">Mappatura MITRE ATT&amp;amp;CK — ID verificati</a><a href="#sigma" class="toc-link">Esportazione Sigma — 23 su 26</a><a href="#evasion" class="toc-link">Resistenza all'evasione</a></nav>
 </div>
 <script src="../../docs.min.js?v=36"></script>
 </body>

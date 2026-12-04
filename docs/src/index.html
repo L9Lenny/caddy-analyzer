@@ -1,6 +1,6 @@
 <!-- fm: title=caddy-analyzer — Caddy v2 log analysis & threat detection | description=Caddy v2 uses structured JSON logs that grep and goaccess can't parse. caddy-analyzer parses them natively, detects 26 attack categories, and blocks threats via iptables. | breadcrumb=Overview -->
 <div class="hero">
-  <div class="hero-badge">v0.9.0 · Go 1.25 · Static binary · MIT</div>
+  <div class="hero-badge">Go 1.25.13+ from source · Static binaries · MIT</div>
   <h1>Caddy JSON logs,<br>finally readable — and secured.</h1>
   <p>Caddy v2 writes nested JSON (<code>request.uri</code>, <code>status</code>, <code>tls</code>, <code>headers</code>) — not Common Log Format. <code>grep</code>, <code>goaccess</code> and <code>lnav</code> miss it. <strong>caddy-analyzer</strong> parses it natively, ranks traffic, and flags attacks with a dual-pass 26-category engine.</p>
   <div class="hero-actions">
@@ -41,7 +41,7 @@ Suspicious (26-category detect)
 </div>
 
 <h2 id="what-it-solves">What it solves vs. generic tools</h2>
-<p><strong>New in v0.9.0:</strong> <a href="reference/commands.html#doctor">doctor diagnostics</a>, <a href="subcommands-guard.html#progressive-bans">progressive bans</a>, <a href="guide/configuration.html#auth-abuse">authentication-abuse detection</a>, live whitelist reload and nine threat-intelligence feeds. See the <a href="changelog.html">changelog</a> for upgrade details.</p>
+<p><strong>New in v0.11.0:</strong> <a href="guide/configuration.html#suppressions">scoped detection exceptions</a> and <a href="reference/commands.html#tail"><code>tail --show-host</code></a> for multiple virtual hosts. See the <a href="changelog.html">changelog</a> for details.</p>
 <div class="table-wrap"><table>
 <thead><tr><th></th><th>caddy-analyzer</th><th>goaccess / lnav / grep</th></tr></thead>
 <tbody>
